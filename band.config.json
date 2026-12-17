@@ -1,0 +1,24 @@
+{
+  "room": "disputebrain-war-room",
+  "description": "Band AI Desktop multi-agent collaboration config for DisputeBrain",
+  "agents": [
+    {
+      "name": "forensic-investigator",
+      "role": "Queries Hindsight recall() across merchant_acme_events for cross-account & POD contradictions"
+    },
+    {
+      "name": "playbook-strategist",
+      "role": "Queries Hindsight reflect() on issuer banks & synthesizes Groq rebuttal dossiers"
+    },
+    {
+      "name": "adjudicator-postmortem",
+      "role": "Evaluates bank verdicts, retains outcomes, and promotes new Hindsight Directives"
+    }
+  ],
+  "mcpServers": {
+    "disputebrain": {
+      "command": "backend/.venv/Scripts/python.exe",
+      "args": ["backend/band_mcp_server.py"]
+    }
+  }
+}
