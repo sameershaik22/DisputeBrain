@@ -55,14 +55,40 @@ export function MemoryXRay({ data, userRole }: Props) {
     }
   }
 
-  const svgW = 860;
-  const svgH = 230;
-  const positioned = graph_nodes.map((node, i) => {
-    const col = Math.min(3, Math.floor(i / 2));
-    const row = i % 2;
-    const x = 110 + col * 215;
-    const y = graph_nodes.length <= 3 ? 115 : row === 0 ? 64 : 166;
-    return { ...node, x, y };
+  const svgW = 1040;
+  const svgH = 290;
+  const nodeW = 184;
+  const nodeH = 54;
+  const colX = [145, 520, 895];
+  const rowY = [74, 216];
+
+  const preferredSlot: Record<EntityGraphNode["kind"], [number, number]> = {
+    buyer: [0, 0],
+    device: [0, 1],
+    pod: [1, 0],
+    alt_account: [1, 1],
+    ticket: [2, 0],
+    telemetry: [2, 1],
+  };
+
+  const occupied = new Set<string>();
+  const positioned = graph_nodes.map((node, idx) => {
+    const [prefC, prefR] = preferredSlot[node.kind] || [Math.min(2, Math.floor(idx / 2)), idx % 2];
+    let c = prefC;
+    let r = prefR;
+    if (occupied.has(`${c}-${r}`)) {
+      outer: for (let ci = 0; ci < 3; ci++) {
+        for (let ri = 0; ri < 2; ri++) {
+          if (!occupied.has(`${ci}-${ri}`)) {
+            c = ci;
+            r = ri;
+            break outer;
+          }
+        }
+      }
+    }
+    occupied.add(`${c}-${r}`);
+    return { ...node, x: colX[c] ?? 520, y: rowY[r] ?? 145 };
   });
   const posById = Object.fromEntries(positioned.map((n) => [n.id, n]));
 
@@ -113,14 +139,49 @@ export function MemoryXRay({ data, userRole }: Props) {
                 const s = posById[edge.source];
                 const t = posById[edge.target];
                 if (!s || !t) return null;
-                const mx = (s.x + t.x) / 2;
-                const my = (s.y + t.y) / 2 - 14;
-                const d = `M ${s.x} ${s.y} Q ${mx} ${my} ${t.x} ${t.y}`;
+
+                const sameCol = Math.abs(s.x - t.x) < 10;
+                const sameRow = Math.abs(s.y - t.y) < 10;
+                let x1 = s.x;
+                let y1 = s.y;
+                let x2 = t.x;
+                let y2 = t.y;
+                let d = "";
+                let lx = (s.x + t.x) / 2;
+                let ly = (s.y + t.y) / 2;
+
+                if (sameCol) {
+                  const goingDown = t.y > s.y;
+                  y1 = s.y + (goingDown ? nodeH / 2 + 2 : -(nodeH / 2 + 2));
+                  y2 = t.y + (goingDown ? -(nodeH / 2 + 6) : nodeH / 2 + 6);
+                  d = `M ${x1} ${y1} L ${x2} ${y2}`;
+                  lx = x1;
+                  ly = (y1 + y2) / 2;
+                } else {
+                  const goingRight = t.x > s.x;
+                  x1 = s.x + (goingRight ? nodeW / 2 + 2 : -(nodeW / 2 + 2));
+                  x2 = t.x + (goingRight ? -(nodeW / 2 + 6) : nodeW / 2 + 6);
+                  const c1x = x1 + (x2 - x1) * 0.45;
+                  const c2x = x1 + (x2 - x1) * 0.55;
+                  d = `M ${x1} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${x2} ${y2}`;
+                  lx = (x1 + x2) / 2;
+                  ly = sameRow ? y1 - 14 : (y1 + y2) / 2;
+                }
+
+                const labelW = Math.max(88, Math.min(138, edge.relation.length * 6.2 + 22));
                 return (
                   <g key={idx}>
-                    <path d={d} fill="none" stroke="#9CA3AF" strokeWidth="1.5" markerEnd="url(#arrow)" />
-                    <rect x={mx - 48} y={my - 9} width="96" height="17" rx="5" fill="#FFFFFF" stroke="#E5E7EB" />
-                    <text x={mx} y={my + 3} textAnchor="middle" className="fill-[#4B5563] text-[9px] font-mono">
+                    <path d={d} fill="none" stroke="#94A3B8" strokeWidth="1.5" markerEnd="url(#arrow)" />
+                    <rect
+                      x={lx - labelW / 2}
+                      y={ly - 10}
+                      width={labelW}
+                      height="20"
+                      rx="6"
+                      fill="#FFFFFF"
+                      stroke="#CBD5E1"
+                    />
+                    <text x={lx} y={ly + 3.5} textAnchor="middle" className="fill-[#334155] text-[9.5px] font-mono">
                       {edge.relation}
                     </text>
                   </g>
@@ -137,20 +198,20 @@ export function MemoryXRay({ data, userRole }: Props) {
                     onClick={() => setHighlightToken(active ? null : node.label)}
                   >
                     <rect
-                      x={node.x - 86}
-                      y={node.y - 24}
-                      width="172"
-                      height="48"
-                      rx="9"
+                      x={node.x - nodeW / 2}
+                      y={node.y - nodeH / 2}
+                      width={nodeW}
+                      height={nodeH}
+                      rx="10"
                       fill={style.fill}
-                      stroke={active ? "#111827" : style.stroke}
-                      strokeWidth={active ? "2.4" : "1.2"}
+                      stroke={active ? "#0A2540" : style.stroke}
+                      strokeWidth={active ? "2.2" : "1.2"}
                     />
-                    <text x={node.x} y={node.y - 6} textAnchor="middle" fill={style.tag} className="text-[9px] font-bold uppercase">
+                    <text x={node.x} y={node.y - 7} textAnchor="middle" fill={style.tag} className="text-[9.5px] font-bold uppercase tracking-wide">
                       {node.kind.replace("_", " ")}
                     </text>
-                    <text x={node.x} y={node.y + 11} textAnchor="middle" fill={style.text} className="text-[11px] font-mono font-semibold">
-                      {node.label.length > 22 ? `${node.label.slice(0, 20)}..` : node.label}
+                    <text x={node.x} y={node.y + 12} textAnchor="middle" fill={style.text} className="text-[11px] font-mono font-semibold">
+                      {node.label.length > 24 ? `${node.label.slice(0, 22)}..` : node.label}
                     </text>
                   </g>
                 );
@@ -192,11 +253,10 @@ export function MemoryXRay({ data, userRole }: Props) {
               return (
                 <div
                   key={mem.id}
-                  className={`relative rounded-lg border p-3.5 transition ${
-                    isHighlighted
-                      ? "border-[#111827] bg-[#F9FAFB] shadow-xs"
-                      : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
-                  }`}
+                  className={`relative rounded-lg border p-3.5 transition ${isHighlighted
+                    ? "border-[#111827] bg-[#F9FAFB] shadow-xs"
+                    : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
+                    }`}
                 >
                   <span className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full bg-[#111827] ring-4 ring-white" />
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -340,11 +400,10 @@ export function MemoryXRay({ data, userRole }: Props) {
                 key={b}
                 type="button"
                 onClick={() => void inspectBank(b)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-mono transition cursor-pointer ${
-                  selectedBank === b
-                    ? "border-[#111827] bg-[#111827] text-white"
-                    : "border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]"
-                }`}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-mono transition cursor-pointer ${selectedBank === b
+                  ? "border-[#111827] bg-[#111827] text-white"
+                  : "border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]"
+                  }`}
               >
                 {b}
               </button>
