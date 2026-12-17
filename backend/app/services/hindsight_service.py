@@ -684,7 +684,7 @@ class HindsightMemoryService:
             source_channel="approval",
             doc_id=f"approval_{dispute_id}_v{next_version}",
         )
-        if cloud_sync and self._client is not None:
+        if self._client is not None:
             try:
                 self._client.retain(
                     bank_id=bank_id,
