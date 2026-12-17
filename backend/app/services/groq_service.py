@@ -75,45 +75,10 @@ class GroqReasoningService:
         if self._client is not None:
             return f"groq:{settings.groq_reasoning_model}"
         if settings.gemini_api_key:
-            configured_model = settings.gemini_model.removeprefix("models/")
-            candidates = [
-                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
-                "gemini-3.5-flash-lite",
-                "gemini-3.5-flash",
-                "gemini-flash-latest",
-            ]
-            for g_idx, model in enumerate(dict.fromkeys(candidates)):
-                try:
-                    payload = self._call_gemini_native_json(
-                        model_name=model,
-                        dispute=dispute,
-                        mode=mode,
-                        recalled_memories=recalled_memories,
-                        mental_model_text=mental_model_text,
-                        directives=directives,
-                    )
-                    ehash = self._security.compute_evidence_hash(
-                        dispute.dispute_id,
-                        payload.executive_summary,
-                        payload.cited_clues,
-                        payload.evidence_sections,
-                    )
-                    return EvidenceDossier(
-                        mode="stateless" if mode == "stateless" else "hindsight_memory",
-                        executive_summary=payload.executive_summary,
-                        evidence_sections=payload.evidence_sections,
-                        cited_clues=payload.cited_clues,
-                        applied_directives=directives if mode != "stateless" else [],
-                        confidence_score=max(10, min(99, payload.confidence_score)),
-                        llm_provider_used=f"gemini:{model}",
-                        evidence_hash=ehash,
-                        fallback_triggered=fallback_triggered or g_idx > 0,
-                    )
-                except Exception as exc:
-                    fallback_triggered = True
-                    self.last_error = f"gemini:{model}: {exc}"
-                    logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
-
+            model = settings.gemini_model.removeprefix("models/")
+            if model in ("gemini-2.5-flash", "gemini-2.5-flash-lite"):
+                model = "gemini-3.5-flash-lite"
+            return f"gemini:{model}"
         compat = self._active_openai_compat_target()
         if compat is not None and compat[0] != "gemini":
             return f"{compat[0]}:{compat[3]}"
@@ -156,46 +121,6 @@ class GroqReasoningService:
                 except Exception as exc:
                     self.last_error = str(exc)
             return {"configured": True, "live_verified": False, "provider": "gemini", "model": candidates[0], "reason": self.last_error}
-
-        if settings.gemini_api_key:
-            configured_model = settings.gemini_model.removeprefix("models/")
-            candidates = [
-                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
-                "gemini-3.5-flash-lite",
-                "gemini-3.5-flash",
-                "gemini-flash-latest",
-            ]
-            for g_idx, model in enumerate(dict.fromkeys(candidates)):
-                try:
-                    payload = self._call_gemini_native_json(
-                        model_name=model,
-                        dispute=dispute,
-                        mode=mode,
-                        recalled_memories=recalled_memories,
-                        mental_model_text=mental_model_text,
-                        directives=directives,
-                    )
-                    ehash = self._security.compute_evidence_hash(
-                        dispute.dispute_id,
-                        payload.executive_summary,
-                        payload.cited_clues,
-                        payload.evidence_sections,
-                    )
-                    return EvidenceDossier(
-                        mode="stateless" if mode == "stateless" else "hindsight_memory",
-                        executive_summary=payload.executive_summary,
-                        evidence_sections=payload.evidence_sections,
-                        cited_clues=payload.cited_clues,
-                        applied_directives=directives if mode != "stateless" else [],
-                        confidence_score=max(10, min(99, payload.confidence_score)),
-                        llm_provider_used=f"gemini:{model}",
-                        evidence_hash=ehash,
-                        fallback_triggered=fallback_triggered or g_idx > 0,
-                    )
-                except Exception as exc:
-                    fallback_triggered = True
-                    self.last_error = f"gemini:{model}: {exc}"
-                    logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
 
         compat = self._active_openai_compat_target()
         if compat is not None and compat[0] != "gemini":
