@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DisputeBrain | Closed-Loop Chargeback Defense",
+  title: "DisputeBrain | Enterprise Chargeback & Risk Intelligence",
   description:
-    "Institutional friendly-fraud and chargeback defense powered by Hindsight Memory, Independent Critic, and Band AI.",
+    "Production-grade chargeback forensics, Hindsight memory intelligence, independent critic verification, and approval governance.",
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F7F8FA] text-[#111827] antialiased selection:bg-[#E0E7FF] selection:text-[#1E3A8A]">
+      <body className="min-h-screen bg-[#F6F8FA] text-[#0A2540] antialiased selection:bg-[#DBEAFE] selection:text-[#1E3A8A]">
         {children}
       </body>
     </html>

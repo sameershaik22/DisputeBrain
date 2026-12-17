@@ -3,40 +3,56 @@
 import React, { useEffect, useState } from "react";
 import {
   Activity,
+  BarChart3,
   Bot,
   Brain,
+  ChevronRight,
   Database,
-  DatabaseZap,
-  GitCompare,
+  FileSearch,
+  LayoutDashboard,
   Loader2,
   Play,
   Shield,
   Sparkles,
-  TrendingUp,
 } from "lucide-react";
 import {
   api,
+  ApprovalRecord,
   DisputeCase,
   DisputeComparisonResponse,
   IntegrationsHealth,
   SimulationResponse,
   UserRole,
 } from "@/lib/api";
-import { SplitComparison } from "@/components/SplitComparison";
+import { OverviewPanel } from "@/components/OverviewPanel";
+import { InvestigationsPanel } from "@/components/InvestigationsPanel";
 import { MemoryXRay } from "@/components/MemoryXRay";
-import { LearningCurve } from "@/components/LearningCurve";
 import { BandWarRoom } from "@/components/BandWarRoom";
-import { LiveMemoryLab } from "@/components/LiveMemoryLab";
+import { AnalyticsAuditPanel } from "@/components/AnalyticsAuditPanel";
 
-type ActiveTab = "compare" | "xray" | "band" | "curve" | "lab";
+type ActiveTab = "overview" | "investigations" | "memory" | "warroom" | "analytics";
+
+interface CaseHistoryRow {
+  dispute_id: string;
+  order_id: string;
+  amount_usd: number;
+  issuer_bank: string;
+  critic_verdict: string;
+  sim_status: string;
+  evidence_hash: string;
+  approval_status: string;
+  timestamp: string;
+}
 
 export default function HomePage() {
-  const [tab, setTab] = useState<ActiveTab>("compare");
+  const [tab, setTab] = useState<ActiveTab>("overview");
   const [userRole, setUserRole] = useState<UserRole>("ops_lead");
   const [disputes, setDisputes] = useState<DisputeCase[]>([]);
   const [selectedId, setSelectedId] = useState<string>("DSP-2026-030");
   const [comparison, setComparison] = useState<DisputeComparisonResponse | null>(null);
   const [simulation, setSimulation] = useState<SimulationResponse | null>(null);
+  const [history, setHistory] = useState<CaseHistoryRow[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
   const [health, setHealth] = useState<{
     memory_backend_mode: string;
     is_simulated_memory: boolean;
@@ -44,9 +60,20 @@ export default function HomePage() {
     llm_provider?: string;
   } | null>(null);
   const [integHealth, setIntegHealth] = useState<IntegrationsHealth | null>(null);
-  const [showHealthDrawer, setShowHealthDrawer] = useState(false);
+  const [probedLive, setProbedLive] = useState(false);
+  const [probing, setProbing] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function refreshHistoryAndApprovals() {
+    try {
+      const [hist, apps] = await Promise.all([api.getCaseHistory("tenant_acme"), api.listApprovals("tenant_acme")]);
+      setHistory(hist);
+      setApprovals(apps);
+    } catch {
+      // ignore transient errors
+    }
+  }
 
   async function bootstrapDemo() {
     setLoading(true);
@@ -65,6 +92,7 @@ export default function HomePage() {
       setComparison(hero);
       setSimulation(sim);
       setSelectedId(hero.dispute.dispute_id);
+      await refreshHistoryAndApprovals();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to connect to DisputeBrain API on port 8000.");
     } finally {
@@ -74,6 +102,7 @@ export default function HomePage() {
 
   useEffect(() => {
     void bootstrapDemo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleSelectDispute(id: string) {
@@ -86,6 +115,7 @@ export default function HomePage() {
           ? await api.runHeroCase(true, { role: userRole })
           : await api.solveDispute(id, { role: userRole });
       setComparison(res);
+      await refreshHistoryAndApprovals();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to solve dispute.");
     } finally {
@@ -99,258 +129,283 @@ export default function HomePage() {
     try {
       const sim = await api.simulateCurve(true, { role: userRole });
       setSimulation(sim);
-      setTab("curve");
+      setTab("analytics");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to run 30-day simulation.");
+      setError(err instanceof Error ? err.message : "Failed to run 30-day benchmark.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleProbeIntegrations() {
-    setShowHealthDrawer((v) => !v);
+  async function handleProbeLive() {
+    setProbing(true);
     try {
       const ih = await api.integrationsHealth(true);
       setIntegHealth(ih);
-    } catch {
-      // keep snapshot
+      setProbedLive(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to probe live integrations.");
+    } finally {
+      setProbing(false);
     }
   }
 
-  const tabs: { id: ActiveTab; label: string; step: string; icon: React.ReactNode }[] = [
-    { id: "compare", label: "Before vs. After", step: "01", icon: <GitCompare className="h-3.5 w-3.5" /> },
-    { id: "xray", label: "Hindsight Graph & X-Ray", step: "02", icon: <Brain className="h-3.5 w-3.5" /> },
-    { id: "band", label: "Band AI War-Room & Approvals", step: "03", icon: <Bot className="h-3.5 w-3.5" /> },
-    { id: "curve", label: "30-Day Benchmark", step: "04", icon: <TrendingUp className="h-3.5 w-3.5" /> },
-    { id: "lab", label: "Live Retain Lab", step: "05", icon: <DatabaseZap className="h-3.5 w-3.5" /> },
+  const navItems: { id: ActiveTab; label: string; sub: string; icon: React.ReactNode }[] = [
+    { id: "overview", label: "Overview", sub: "Exposure & Health", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "investigations", label: "Investigations", sub: "Case Table & Dossier", icon: <FileSearch className="h-4 w-4" /> },
+    { id: "memory", label: "Memory Intelligence", sub: "Graph & Directives", icon: <Brain className="h-4 w-4" /> },
+    { id: "warroom", label: "Agent War-Room", sub: "Critic & Approvals", icon: <Bot className="h-4 w-4" /> },
+    { id: "analytics", label: "Analytics & Audit", sub: "Benchmarks & Trail", icon: <BarChart3 className="h-4 w-4" /> },
   ];
 
+  const activeNav = navItems.find((n) => n.id === tab) ?? navItems[0];
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#111827]">
-      {/* Clean Institutional Header */}
-      <header className="sticky top-0 z-20 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#111827] text-white shadow-xs">
-              <Brain className="h-4.5 w-4.5" />
+    <div className="min-h-screen flex bg-[#F6F8FA] text-[#0A2540]">
+      {/* Left Enterprise Workspace Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E2E8F0] bg-white">
+        <div className="h-14 px-5 flex items-center gap-2.5 border-b border-[#F1F5F9]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0A2540] text-white">
+            <Shield className="h-4 w-4" />
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-sm font-semibold tracking-tight text-[#0A2540]">DisputeBrain</span>
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">Risk OS</span>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          <div className="space-y-1">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+              Risk Operations
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-semibold tracking-tight text-[#111827]">DisputeBrain</h1>
-                <span className="rounded-md bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#4B5563] border border-[#E5E7EB]">
-                  Hindsight · Band AI · LLM
-                </span>
-              </div>
-              <p className="text-xs text-[#6B7280]">
-                Closed-loop chargeback forensics, independent verification &amp; approval governance
-              </p>
-            </div>
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer ${
+                    active
+                      ? "bg-[#EFF6FF] text-[#1D4ED8]"
+                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0A2540]"
+                  }`}
+                >
+                  <span className={active ? "text-[#2563EB]" : "text-[#94A3B8]"}>{item.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`text-xs ${active ? "font-semibold" : "font-medium"} truncate`}>{item.label}</div>
+                    <div className="text-[10px] text-[#64748B] truncate">{item.sub}</div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {health && (
-              <button
-                type="button"
-                onClick={() => void handleProbeIntegrations()}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-[11px] text-[#374151] font-mono hover:bg-[#F3F4F6] transition cursor-pointer"
-              >
-                <Database className={`h-3.5 w-3.5 ${health.is_simulated_memory ? "text-[#B45309]" : "text-[#047857]"}`} />
-                <span>
-                  {health.memory_backend_mode === "hindsight_cloud" ? "Hindsight Cloud" : "Local Mirror (Sim)"}
+          {comparison && (
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Active Case Context
+              </div>
+              <div className="font-mono text-xs font-semibold text-[#0A2540]">{comparison.dispute.dispute_id}</div>
+              <div className="text-[11px] text-[#475569] truncate">{comparison.dispute.customer_name}</div>
+              <div className="flex items-center justify-between pt-1 border-t border-[#E2E8F0] text-[11px] font-mono">
+                <span className="text-[#64748B]">${comparison.dispute.amount_usd.toLocaleString()}</span>
+                <span className={comparison.memory_verdict.won ? "text-[#047857] font-semibold" : "text-[#B91C1C] font-semibold"}>
+                  SIM {comparison.memory_verdict.status}
                 </span>
-                <span className="text-[#D1D5DB]">|</span>
-                <Activity className={`h-3.5 w-3.5 ${health.groq_live ? "text-[#047857]" : "text-[#B45309]"}`} />
-                <span>{health.groq_live ? (health.llm_provider || "LLM Live") : "Fallback Synth"}</span>
-              </button>
-            )}
-
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs">
-              <Shield className="h-3.5 w-3.5 text-[#374151]" />
-              <label htmlFor="rbac-role" className="text-[#6B7280] text-[11px]">
-                Role:
-              </label>
-              <select
-                id="rbac-role"
-                value={userRole}
-                onChange={(e) => setUserRole(e.target.value as UserRole)}
-                className="bg-transparent text-xs font-mono font-medium text-[#111827] focus:outline-none"
-              >
-                <option value="ops_lead">ops_lead</option>
-                <option value="analyst">analyst</option>
-                <option value="viewer">viewer</option>
-              </select>
+              </div>
             </div>
+          )}
+        </div>
 
+        {/* Sidebar Footer: Role & Honest Verification Status */}
+        <div className="border-t border-[#F1F5F9] p-3 space-y-2.5">
+          <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#64748B] text-[11px]">
+              <Shield className="h-3.5 w-3.5 text-[#475569]" /> Role
+            </span>
+            <select
+              aria-label="RBAC Role"
+              value={userRole}
+              onChange={(e) => setUserRole(e.target.value as UserRole)}
+              className="bg-transparent text-xs font-mono font-medium text-[#0A2540] focus:outline-none cursor-pointer"
+            >
+              <option value="ops_lead">ops_lead</option>
+              <option value="analyst">analyst</option>
+              <option value="viewer">viewer</option>
+            </select>
+          </div>
+
+          {health && (
             <button
               type="button"
-              onClick={() => {
-                setTab("compare");
-                void handleSelectDispute("DSP-2026-030");
-              }}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1F2937] transition disabled:opacity-50 cursor-pointer shadow-xs"
+              onClick={() => void handleProbeLive()}
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-left text-[11px] hover:bg-[#F8FAFC] transition cursor-pointer space-y-1"
             >
-              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              Run Hero Demo ($2,400)
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[#0A2540] font-medium">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      probedLive && integHealth?.hindsight.live_verified ? "bg-[#047857]" : "bg-[#B45309]"
+                    }`}
+                  />
+                  {health.memory_backend_mode === "hindsight_cloud"
+                    ? probedLive && integHealth?.hindsight.live_verified
+                      ? "Hindsight Verified"
+                      : "Hindsight (Click Verify)"
+                    : "Local Sim Mirror"}
+                </span>
+                <Database className="h-3 w-3 text-[#94A3B8]" />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[#64748B] font-mono text-[10px] truncate">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      probedLive && integHealth?.groq.live_verified ? "bg-[#047857]" : "bg-[#B45309]"
+                    }`}
+                  />
+                  {health.groq_live ? (health.llm_provider || "LLM Configured") : "Deterministic Synth"}
+                </span>
+                <Activity className="h-3 w-3 text-[#94A3B8] shrink-0" />
+              </div>
             </button>
+          )}
+        </div>
+      </aside>
 
+      {/* Main Workspace Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-20 h-14 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs min-w-0">
+            <span className="text-[#94A3B8] hidden sm:inline">DisputeBrain</span>
+            <ChevronRight className="h-3.5 w-3.5 text-[#CBD5E1] hidden sm:inline" />
+            <span className="font-semibold text-[#0A2540] truncate">{activeNav.label}</span>
+            {comparison && (
+              <>
+                <span className="text-[#CBD5E1]">/</span>
+                <span className="font-mono text-[#475569] truncate">{comparison.dispute.dispute_id}</span>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void handleRunCurve()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB] transition disabled:opacity-50 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#0A2540] hover:bg-[#F8FAFC] transition disabled:opacity-50 cursor-pointer"
             >
-              <Play className="h-3.5 w-3.5 text-[#047857]" />
-              30-Day Benchmark
+              <Play className="h-3 w-3 text-[#2563EB]" />
+              Run Benchmark
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTab("investigations");
+                void handleSelectDispute("DSP-2026-030");
+              }}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A2540] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1E3A8A] transition disabled:opacity-50 cursor-pointer"
+            >
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              Run Hero Case ($2,400)
             </button>
           </div>
+        </header>
+
+        {/* Mobile / Tablet Navigation Strip */}
+        <div className="lg:hidden border-b border-[#E2E8F0] bg-white px-4 py-2 flex overflow-x-auto gap-1.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${
+                tab === item.id ? "bg-[#0A2540] text-white" : "text-[#475569] bg-[#F1F5F9]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
-        {/* Integration Health Drawer */}
-        {showHealthDrawer && integHealth && (
-          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB]">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 grid grid-cols-1 md:grid-cols-4 gap-3 text-[11px] font-mono">
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-                <div className="text-[#111827] font-semibold">Hindsight Memory</div>
-                <div className="text-[#4B5563] mt-0.5">Mode: {integHealth.hindsight.mode}</div>
-                <div className="text-[#6B7280]">Verified: {String(integHealth.hindsight.live_verified)}</div>
+        <main className="flex-1 px-4 sm:px-6 py-6">
+          <div className="mx-auto max-w-6xl">
+            {error && (
+              <div className="mb-6 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#991B1B]">
+                <strong>Request Error:</strong> {error}
               </div>
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-                <div className="text-[#111827] font-semibold">LLM Inference</div>
-                <div className="text-[#4B5563] mt-0.5">{health?.llm_provider || integHealth.groq.reasoning_model}</div>
-                <div className="text-[#6B7280]">Live: {String(integHealth.groq.live_verified)}</div>
-              </div>
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-                <div className="text-[#111827] font-semibold">Band AI MCP + Adjudicator</div>
-                <div className="text-[#4B5563] mt-0.5">MCP: {integHealth.band_mcp.entrypoint}</div>
-                <div className="text-[#B45309]">Adjudicator: SIMULATED</div>
-              </div>
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-                <div className="text-[#111827] font-semibold">Security Guardrails</div>
-                <div className="text-[#4B5563] mt-0.5">RBAC · Tenant Isolation · PII Mask</div>
-                <div className="text-[#6B7280]">Injection Shield · SHA-256 Hash</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Navigation Tabs + Case Selector */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-1 gap-1">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  tab === t.id
-                    ? "bg-white text-[#111827] shadow-xs border border-[#E5E7EB]"
-                    : "text-[#6B7280] hover:text-[#111827]"
-                }`}
-              >
-                <span className="font-mono text-[10px] text-[#9CA3AF]">{t.step}</span>
-                {t.icon}
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-
-          {disputes.length > 0 && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="case-select" className="text-xs text-[#6B7280]">
-                Case:
-              </label>
-              <select
-                id="case-select"
-                value={selectedId}
-                onChange={(e) => {
-                  setTab("compare");
-                  void handleSelectDispute(e.target.value);
-                }}
-                className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs text-[#111827] font-mono focus:border-[#111827] focus:outline-none"
-              >
-                {disputes.map((d) => (
-                  <option key={d.dispute_id} value={d.dispute_id}>
-                    {d.is_hero_case ? "★ HERO: " : ""}
-                    {d.dispute_id} · {d.issuer_bank.toUpperCase()} {d.reason_code} · ${d.amount_usd} ({d.customer_name})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Clean Executive Summary Strip */}
-      {simulation && comparison && (
-        <div className="border-b border-[#E5E7EB] bg-white">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs tabular-nums">
-            <div className="flex flex-wrap items-center gap-6">
-              <span>
-                <span className="text-[#6B7280]">Simulated Win Lift:</span>{" "}
-                <strong className="text-[#B91C1C] font-mono">{simulation.stateless_win_rate}%</strong>{" "}
-                <span className="text-[#9CA3AF]">→</span>{" "}
-                <strong className="text-[#374151] font-mono">{simulation.retrieval_only_win_rate}%</strong>{" "}
-                <span className="text-[#9CA3AF]">→</span>{" "}
-                <strong className="text-[#047857] font-mono">{simulation.memory_win_rate}%</strong>
-              </span>
-              <span>
-                <span className="text-[#6B7280]">Simulated Recovery:</span>{" "}
-                <strong className="text-[#111827] font-mono">
-                  ${simulation.memory_recovered_usd.toLocaleString("en-US")}
-                </strong>
-              </span>
-              <span>
-                <span className="text-[#6B7280]">Critic:</span>{" "}
-                <strong className="text-[#111827] font-mono">{comparison.critic_assessment.verdict}</strong>
-              </span>
-            </div>
-            <div className="text-[#6B7280] hidden sm:block font-mono text-[11px]">
-              Hero ({comparison.dispute.order_id}):{" "}
-              <span className="text-[#B91C1C] font-semibold">{comparison.stateless_verdict.status}</span> vs{" "}
-              <span className="text-[#047857] font-semibold">{comparison.memory_verdict.status}</span> (Simulated)
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6">
-        {error && (
-          <div className="mb-6 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#991B1B]">
-            <strong>Request Error:</strong> {error}
-          </div>
-        )}
-
-        {loading && !comparison ? (
-          <div className="flex flex-col items-center justify-center py-24 text-[#6B7280] gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-[#111827]" />
-            <p className="text-sm">Loading Hindsight memory banks and 30-day dispute benchmark...</p>
-          </div>
-        ) : (
-          <>
-            {tab === "compare" && comparison && <SplitComparison data={comparison} />}
-            {tab === "xray" && comparison && <MemoryXRay data={comparison} userRole={userRole} />}
-            {tab === "band" && comparison && (
-              <BandWarRoom
-                data={comparison}
-                userRole={userRole}
-                onApproved={() => void handleSelectDispute(comparison.dispute.dispute_id)}
-              />
             )}
-            {tab === "curve" && simulation && <LearningCurve sim={simulation} />}
-            {tab === "lab" && (
-              <LiveMemoryLab
-                userRole={userRole}
-                onSolved={(res) => {
-                  setComparison(res);
-                  setTab("compare");
-                }}
-              />
+
+            {loading && !comparison ? (
+              <div className="flex flex-col items-center justify-center py-24 text-[#64748B] gap-3">
+                <Loader2 className="h-6 w-6 animate-spin text-[#0A2540]" />
+                <p className="text-xs">Loading Hindsight memory banks and investigation history...</p>
+              </div>
+            ) : (
+              <>
+                {tab === "overview" && (
+                  <OverviewPanel
+                    disputes={disputes}
+                    comparison={comparison}
+                    simulation={simulation}
+                    integHealth={integHealth}
+                    probedLive={probedLive}
+                    probing={probing}
+                    approvals={approvals}
+                    history={history}
+                    onProbeLive={() => void handleProbeLive()}
+                    onOpenDispute={(did) => {
+                      setTab("investigations");
+                      void handleSelectDispute(did);
+                    }}
+                    onNavigate={(nextTab) => setTab(nextTab)}
+                  />
+                )}
+
+                {tab === "investigations" && (
+                  <InvestigationsPanel
+                    disputes={disputes}
+                    selectedId={selectedId}
+                    comparison={comparison}
+                    history={history}
+                    approvals={approvals}
+                    loading={loading}
+                    userRole={userRole}
+                    onSelectDispute={(did) => void handleSelectDispute(did)}
+                    onSolvedCustom={(res) => {
+                      setComparison(res);
+                      setSelectedId(res.dispute.dispute_id);
+                      void refreshHistoryAndApprovals();
+                    }}
+                  />
+                )}
+
+                {tab === "memory" && comparison && <MemoryXRay data={comparison} userRole={userRole} />}
+
+                {tab === "warroom" && comparison && (
+                  <BandWarRoom
+                    data={comparison}
+                    userRole={userRole}
+                    integHealth={integHealth}
+                    onApproved={() => void handleSelectDispute(comparison.dispute.dispute_id)}
+                  />
+                )}
+
+                {tab === "analytics" && simulation && (
+                  <AnalyticsAuditPanel
+                    sim={simulation}
+                    tenantId={comparison?.tenant_id || "tenant_acme"}
+                    refreshTrigger={`${comparison?.evidence_hash || ""}-${approvals.length}`}
+                  />
+                )}
+              </>
             )}
-          </>
-        )}
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
