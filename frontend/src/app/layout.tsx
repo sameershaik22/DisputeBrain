@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DisputeBrain | Self-Learning Chargeback Defense via Hindsight Memory",
+  title: "DisputeBrain | Closed-Loop Chargeback Defense",
   description:
-    "Autonomous friendly-fraud and chargeback defense engine powered by Hindsight Memory Banks, Mental Models, and Directives.",
+    "Institutional friendly-fraud and chargeback defense powered by Hindsight Memory, Independent Critic, and Band AI.",
 };
 
 export default function RootLayout({
@@ -13,8 +13,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#070b14] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+    <html lang="en">
+      <body className="min-h-screen bg-[#F7F8FA] text-[#111827] antialiased selection:bg-[#E0E7FF] selection:text-[#1E3A8A]">
         {children}
       </body>
     </html>

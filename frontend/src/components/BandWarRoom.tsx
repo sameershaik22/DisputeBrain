@@ -71,30 +71,30 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
   return (
     <div className="space-y-6">
       {/* Multi-Agent Execution Room */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0b101b]/90 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#F3F4F6]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
               <Bot className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-white">
-                  Band AI War-Room: <code className="text-amber-300">#disputebrain-war-room</code>
+                <h3 className="text-base font-semibold text-[#111827]">
+                  Band AI War-Room: <code className="text-[#3730A3]">#disputebrain-war-room</code>
                 </h3>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                <span className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
                   Real Agent Execution Trace
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#6B7280]">
                 5-Agent collaboration (Investigator → Strategist → Independent Critic → Dispute Director → Post-Mortem)
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
+          <div className="flex items-center gap-2 text-xs text-[#6B7280] font-mono">
             <span>MCP Bridge:</span>
-            <code className="rounded bg-slate-900 px-2 py-1 text-cyan-300 border border-white/[0.08]">
+            <code className="rounded-md bg-[#F9FAFB] px-2 py-1 text-[#111827] border border-[#E5E7EB]">
               backend/band_mcp_server.py
             </code>
           </div>
@@ -104,54 +104,54 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
           {data.band_room_messages.map((msg, idx) => (
             <div
               key={idx}
-              className={`rounded-xl border p-4 transition ${
+              className={`rounded-lg border p-4 transition ${
                 msg.requires_human_gate
-                  ? "border-amber-500/35 bg-amber-950/15"
-                  : "border-white/[0.07] bg-slate-950/70"
+                  ? "border-[#FDE68A] bg-[#FFFBEB]/60"
+                  : "border-[#E5E7EB] bg-[#F9FAFB]"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-cyan-300">{msg.agent}</span>
-                  <span className="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300">
+                  <span className="font-mono text-xs font-bold text-[#111827]">{msg.agent}</span>
+                  <span className="rounded bg-white border border-[#E5E7EB] px-2 py-0.5 text-[11px] text-[#4B5563]">
                     {msg.role}
                   </span>
                   {msg.mentions.map((m) => (
                     <span
                       key={m}
-                      className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-mono text-indigo-300"
+                      className="rounded border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-mono text-[#3730A3]"
                     >
                       → {m}
                     </span>
                   ))}
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#6B7280] font-mono">
                   <Clock className="h-3 w-3" />
                   <span>{msg.timestamp}</span>
                 </div>
               </div>
 
-              <p className="text-sm leading-relaxed text-slate-200">{msg.message}</p>
+              <p className="text-sm leading-relaxed text-[#374151]">{msg.message}</p>
 
               {msg.requires_human_gate && (
-                <div className="mt-3 pt-3 border-t border-amber-500/20 space-y-2.5">
+                <div className="mt-3 pt-3 border-t border-[#FDE68A] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs text-amber-200">
-                      <UserCheck className="h-4 w-4 text-amber-400" />
+                    <div className="flex items-center gap-2 text-xs text-[#92400E]">
+                      <UserCheck className="h-4 w-4 text-[#B45309]" />
                       <span>
                         Approval Gate for <code>{data.dispute.dispute_id}</code> · Hash{" "}
-                        <code className="text-cyan-300">{data.evidence_hash}</code> · Role:{" "}
-                        <code className="text-white">{userRole}</code>
+                        <code className="text-[#111827] font-semibold">{data.evidence_hash}</code> · Role:{" "}
+                        <code className="text-[#111827] font-semibold">{userRole}</code>
                       </span>
                     </div>
                     <button
                       type="button"
                       disabled={submitting || isApprovedAndCurrent}
                       onClick={() => void handleApprove()}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-80 ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-80 ${
                         isApprovedAndCurrent
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                          : "bg-amber-400 text-slate-950 hover:bg-amber-300"
+                          ? "bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]"
+                          : "bg-[#111827] text-white hover:bg-[#1F2937]"
                       }`}
                     >
                       {submitting ? (
@@ -174,7 +174,7 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
                   </div>
 
                   {errorMsg && (
-                    <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
+                    <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
                       {errorMsg}
                     </div>
                   )}
@@ -183,8 +183,8 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
                     <div
                       className={`rounded-lg border px-3 py-2 text-[11px] font-mono ${
                         currentApproval.is_stale
-                          ? "border-amber-500/40 bg-amber-950/30 text-amber-200"
-                          : "border-emerald-500/30 bg-emerald-950/30 text-emerald-200"
+                          ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
+                          : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
                       }`}
                     >
                       {currentApproval.receipt}
@@ -199,37 +199,37 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
 
       {/* Approval Center, Case History & Tamper-Evident Audit Log */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0b101b]/90 p-5 space-y-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-              <ShieldCheck className="h-4 w-4" /> Approval Center &amp; Case History ({history.length})
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#111827]">
+              <ShieldCheck className="h-4 w-4 text-[#047857]" /> Approval Center &amp; Case History ({history.length})
             </div>
-            <span className="text-[11px] font-mono text-slate-400">Active approvals: {approvals.length}</span>
+            <span className="text-[11px] font-mono text-[#6B7280]">Active approvals: {approvals.length}</span>
           </div>
 
           <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
             {history.length === 0 ? (
-              <p className="text-xs text-slate-500">No investigations executed in this session yet.</p>
+              <p className="text-xs text-[#9CA3AF]">No investigations executed in this session yet.</p>
             ) : (
               history.map((h, i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-white/[0.06] bg-slate-950/75 px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
+                  className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
                 >
                   <div>
-                    <span className="font-mono font-semibold text-white">{h.dispute_id}</span>{" "}
-                    <span className="text-slate-400">({h.order_id} · ${h.amount_usd})</span>
-                    <div className="text-[10px] font-mono text-slate-500">
+                    <span className="font-mono font-semibold text-[#111827]">{h.dispute_id}</span>{" "}
+                    <span className="text-[#6B7280]">({h.order_id} · ${h.amount_usd})</span>
+                    <div className="text-[10px] font-mono text-[#6B7280]">
                       hash {h.evidence_hash} · Critic: {h.critic_verdict}
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-mono font-semibold border ${
                       h.approval_status === "approved"
-                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                        ? "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]"
                         : h.approval_status === "stale_reapproval_required"
-                        ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-                        : "bg-slate-800 text-slate-300 border-white/[0.08]"
+                        ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
+                        : "bg-white text-[#4B5563] border-[#E5E7EB]"
                     }`}
                   >
                     {h.approval_status}
@@ -240,26 +240,26 @@ export function BandWarRoom({ data, userRole, onApproved }: Props) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0b101b]/90 p-5 space-y-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              <Lock className="h-4 w-4" /> SHA-256 Chained Audit Log (PII Masked)
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#111827]">
+              <Lock className="h-4 w-4 text-[#374151]" /> SHA-256 Chained Audit Log (PII Masked)
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400">
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#6B7280]">
               <History className="h-3 w-3" /> {auditEntries.length} entries
             </span>
           </div>
 
           <div className="max-h-60 overflow-y-auto space-y-2 pr-1 font-mono text-[11px]">
             {auditEntries.map((e) => (
-              <div key={e.seq} className="rounded-lg border border-white/[0.06] bg-slate-950/75 px-3 py-2 space-y-0.5">
-                <div className="flex items-center justify-between text-cyan-300">
+              <div key={e.seq} className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 space-y-0.5">
+                <div className="flex items-center justify-between text-[#1D4ED8] font-semibold">
                   <span>
                     #{e.seq} {e.action} ({e.actor_role})
                   </span>
-                  <span className="text-slate-500">{e.entry_hash}</span>
+                  <span className="text-[#6B7280] font-normal">{e.entry_hash}</span>
                 </div>
-                <div className="text-slate-300 break-all">
+                <div className="text-[#374151] break-all">
                   {e.resource_id}: {e.details}
                 </div>
               </div>

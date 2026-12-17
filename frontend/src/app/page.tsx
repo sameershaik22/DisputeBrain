@@ -113,7 +113,7 @@ export default function HomePage() {
       const ih = await api.integrationsHealth(true);
       setIntegHealth(ih);
     } catch {
-      // keep existing health snapshot
+      // keep snapshot
     }
   }
 
@@ -126,23 +126,23 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Executive Command Bar */}
-      <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#06080d]/90 backdrop-blur-xl">
+    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#111827]">
+      {/* Clean Institutional Header */}
+      <header className="sticky top-0 z-20 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 font-bold shadow-lg shadow-cyan-500/20">
-              <Brain className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#111827] text-white shadow-xs">
+              <Brain className="h-4.5 w-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-white">DisputeBrain</h1>
-                <span className="rounded-full bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300 border border-cyan-500/25">
-                  Hindsight + Band AI + Groq
+                <h1 className="text-base font-semibold tracking-tight text-[#111827]">DisputeBrain</h1>
+                <span className="rounded-md bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#4B5563] border border-[#E5E7EB]">
+                  Hindsight · Band AI · LLM
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Forensic Chargeback War-Room · Independent Critic, Provenance &amp; Approval Integrity
+              <p className="text-xs text-[#6B7280]">
+                Closed-loop chargeback forensics, independent verification &amp; approval governance
               </p>
             </div>
           </div>
@@ -152,34 +152,32 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => void handleProbeIntegrations()}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-slate-900/90 px-3 py-1.5 text-[11px] text-slate-300 font-mono hover:bg-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1.5 text-[11px] text-[#374151] font-mono hover:bg-[#F3F4F6] transition cursor-pointer"
               >
-                <Database className={`h-3.5 w-3.5 ${health.is_simulated_memory ? "text-amber-400" : "text-cyan-400"}`} />
+                <Database className={`h-3.5 w-3.5 ${health.is_simulated_memory ? "text-[#B45309]" : "text-[#047857]"}`} />
                 <span>
-                  {health.memory_backend_mode === "hindsight_cloud"
-                    ? "Hindsight Cloud LIVE"
-                    : "Hindsight Mirror (Sim)"}
+                  {health.memory_backend_mode === "hindsight_cloud" ? "Hindsight Cloud" : "Local Mirror (Sim)"}
                 </span>
-                <span className="text-slate-600">·</span>
-                <Activity className={`h-3.5 w-3.5 ${health.groq_live ? "text-emerald-400" : "text-amber-400"}`} />
+                <span className="text-[#D1D5DB]">|</span>
+                <Activity className={`h-3.5 w-3.5 ${health.groq_live ? "text-[#047857]" : "text-[#B45309]"}`} />
                 <span>{health.groq_live ? (health.llm_provider || "LLM Live") : "Fallback Synth"}</span>
               </button>
             )}
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.09] bg-slate-900/90 px-2.5 py-1.5 text-xs">
-              <Shield className="h-3.5 w-3.5 text-emerald-400" />
-              <label htmlFor="rbac-role" className="text-slate-400 text-[11px]">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs">
+              <Shield className="h-3.5 w-3.5 text-[#374151]" />
+              <label htmlFor="rbac-role" className="text-[#6B7280] text-[11px]">
                 Role:
               </label>
               <select
                 id="rbac-role"
                 value={userRole}
                 onChange={(e) => setUserRole(e.target.value as UserRole)}
-                className="bg-transparent text-xs font-mono text-white focus:outline-none"
+                className="bg-transparent text-xs font-mono font-medium text-[#111827] focus:outline-none"
               >
-                <option value="ops_lead" className="bg-slate-900">ops_lead</option>
-                <option value="analyst" className="bg-slate-900">analyst</option>
-                <option value="viewer" className="bg-slate-900">viewer</option>
+                <option value="ops_lead">ops_lead</option>
+                <option value="analyst">analyst</option>
+                <option value="viewer">viewer</option>
               </select>
             </div>
 
@@ -190,7 +188,7 @@ export default function HomePage() {
                 void handleSelectDispute("DSP-2026-030");
               }}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 hover:opacity-95 transition disabled:opacity-50 cursor-pointer shadow-md shadow-cyan-500/15"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1F2937] transition disabled:opacity-50 cursor-pointer shadow-xs"
             >
               {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
               Run Hero Demo ($2,400)
@@ -200,9 +198,9 @@ export default function HomePage() {
               type="button"
               onClick={() => void handleRunCurve()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB] transition disabled:opacity-50 cursor-pointer"
             >
-              <Play className="h-3.5 w-3.5 text-emerald-400" />
+              <Play className="h-3.5 w-3.5 text-[#047857]" />
               30-Day Benchmark
             </button>
           </div>
@@ -210,47 +208,47 @@ export default function HomePage() {
 
         {/* Integration Health Drawer */}
         {showHealthDrawer && integHealth && (
-          <div className="border-t border-white/[0.06] bg-slate-950/90">
+          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB]">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 grid grid-cols-1 md:grid-cols-4 gap-3 text-[11px] font-mono">
-              <div className="rounded-lg border border-white/[0.07] bg-slate-900/80 p-2.5">
-                <div className="text-cyan-300 font-bold">Hindsight Memory</div>
-                <div className="text-slate-300">Mode: {integHealth.hindsight.mode}</div>
-                <div className="text-slate-400">Verified: {String(integHealth.hindsight.live_verified)}</div>
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
+                <div className="text-[#111827] font-semibold">Hindsight Memory</div>
+                <div className="text-[#4B5563] mt-0.5">Mode: {integHealth.hindsight.mode}</div>
+                <div className="text-[#6B7280]">Verified: {String(integHealth.hindsight.live_verified)}</div>
               </div>
-              <div className="rounded-lg border border-white/[0.07] bg-slate-900/80 p-2.5">
-                <div className="text-emerald-300 font-bold">Groq Inference</div>
-                <div className="text-slate-300">{integHealth.groq.reasoning_model}</div>
-                <div className="text-slate-400">Live: {String(integHealth.groq.live_verified)}</div>
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
+                <div className="text-[#111827] font-semibold">LLM Inference</div>
+                <div className="text-[#4B5563] mt-0.5">{health?.llm_provider || integHealth.groq.reasoning_model}</div>
+                <div className="text-[#6B7280]">Live: {String(integHealth.groq.live_verified)}</div>
               </div>
-              <div className="rounded-lg border border-white/[0.07] bg-slate-900/80 p-2.5">
-                <div className="text-amber-300 font-bold">Band AI MCP + Sim Adjudicator</div>
-                <div className="text-slate-300">MCP: {integHealth.band_mcp.entrypoint}</div>
-                <div className="text-slate-400">Adjudicator: SIMULATED</div>
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
+                <div className="text-[#111827] font-semibold">Band AI MCP + Adjudicator</div>
+                <div className="text-[#4B5563] mt-0.5">MCP: {integHealth.band_mcp.entrypoint}</div>
+                <div className="text-[#B45309]">Adjudicator: SIMULATED</div>
               </div>
-              <div className="rounded-lg border border-white/[0.07] bg-slate-900/80 p-2.5">
-                <div className="text-purple-300 font-bold">Security Guardrails</div>
-                <div className="text-slate-300">RBAC · Tenant Isolation · PII Mask</div>
-                <div className="text-slate-400">Injection Shield · SHA-256 Approval</div>
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
+                <div className="text-[#111827] font-semibold">Security Guardrails</div>
+                <div className="text-[#4B5563] mt-0.5">RBAC · Tenant Isolation · PII Mask</div>
+                <div className="text-[#6B7280]">Injection Shield · SHA-256 Hash</div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Stepper Tabs + Case Picker */}
+        {/* Navigation Tabs + Case Selector */}
         <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap rounded-xl border border-white/[0.08] bg-slate-900/75 p-1 gap-1">
+          <div className="inline-flex flex-wrap rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-1 gap-1">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   tab === t.id
-                    ? "bg-white/[0.09] text-white shadow-sm border border-white/[0.08]"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-white text-[#111827] shadow-xs border border-[#E5E7EB]"
+                    : "text-[#6B7280] hover:text-[#111827]"
                 }`}
               >
-                <span className="font-mono text-[10px] text-cyan-400">{t.step}</span>
+                <span className="font-mono text-[10px] text-[#9CA3AF]">{t.step}</span>
                 {t.icon}
                 <span>{t.label}</span>
               </button>
@@ -259,7 +257,7 @@ export default function HomePage() {
 
           {disputes.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="case-select" className="text-xs text-slate-400">
+              <label htmlFor="case-select" className="text-xs text-[#6B7280]">
                 Case:
               </label>
               <select
@@ -269,7 +267,7 @@ export default function HomePage() {
                   setTab("compare");
                   void handleSelectDispute(e.target.value);
                 }}
-                className="rounded-lg border border-white/[0.1] bg-slate-900 px-3 py-1.5 text-xs text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs text-[#111827] font-mono focus:border-[#111827] focus:outline-none"
               >
                 {disputes.map((d) => (
                   <option key={d.dispute_id} value={d.dispute_id}>
@@ -283,34 +281,34 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Live Executive Summary Strip */}
+      {/* Clean Executive Summary Strip */}
       {simulation && comparison && (
-        <div className="border-b border-white/[0.06] bg-slate-950/60">
+        <div className="border-b border-[#E5E7EB] bg-white">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs tabular-nums">
-            <div className="flex flex-wrap items-center gap-5">
+            <div className="flex flex-wrap items-center gap-6">
               <span>
-                <span className="text-slate-400">Sim Win Rate (3-Way):</span>{" "}
-                <strong className="text-rose-400">{simulation.stateless_win_rate}%</strong>{" "}
-                <span className="text-slate-500">→</span>{" "}
-                <strong className="text-cyan-300">{simulation.retrieval_only_win_rate}%</strong>{" "}
-                <span className="text-slate-500">→</span>{" "}
-                <strong className="text-emerald-400">{simulation.memory_win_rate}%</strong>
+                <span className="text-[#6B7280]">Simulated Win Lift:</span>{" "}
+                <strong className="text-[#B91C1C] font-mono">{simulation.stateless_win_rate}%</strong>{" "}
+                <span className="text-[#9CA3AF]">→</span>{" "}
+                <strong className="text-[#374151] font-mono">{simulation.retrieval_only_win_rate}%</strong>{" "}
+                <span className="text-[#9CA3AF]">→</span>{" "}
+                <strong className="text-[#047857] font-mono">{simulation.memory_win_rate}%</strong>
               </span>
               <span>
-                <span className="text-slate-400">Sim Recovered:</span>{" "}
-                <strong className="text-white font-mono">
+                <span className="text-[#6B7280]">Simulated Recovery:</span>{" "}
+                <strong className="text-[#111827] font-mono">
                   ${simulation.memory_recovered_usd.toLocaleString("en-US")}
                 </strong>
               </span>
               <span>
-                <span className="text-slate-400">Critic:</span>{" "}
-                <strong className="text-amber-300 font-mono">{comparison.critic_assessment.verdict}</strong>
+                <span className="text-[#6B7280]">Critic:</span>{" "}
+                <strong className="text-[#111827] font-mono">{comparison.critic_assessment.verdict}</strong>
               </span>
             </div>
-            <div className="text-slate-400 hidden sm:block font-mono text-[11px]">
+            <div className="text-[#6B7280] hidden sm:block font-mono text-[11px]">
               Hero ({comparison.dispute.order_id}):{" "}
-              <span className="text-rose-400">{comparison.stateless_verdict.status}</span> vs{" "}
-              <span className="text-emerald-400">{comparison.memory_verdict.status}</span> (Simulated)
+              <span className="text-[#B91C1C] font-semibold">{comparison.stateless_verdict.status}</span> vs{" "}
+              <span className="text-[#047857] font-semibold">{comparison.memory_verdict.status}</span> (Simulated)
             </div>
           </div>
         </div>
@@ -319,15 +317,15 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6">
         {error && (
-          <div className="mb-6 rounded-xl border border-rose-500/40 bg-rose-950/30 p-4 text-sm text-rose-200">
+          <div className="mb-6 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#991B1B]">
             <strong>Request Error:</strong> {error}
           </div>
         )}
 
         {loading && !comparison ? (
-          <div className="flex flex-col items-center justify-center py-24 text-slate-400 gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
-            <p className="text-sm">Bootstrapping Hindsight memory banks and 30-day dispute benchmark...</p>
+          <div className="flex flex-col items-center justify-center py-24 text-[#6B7280] gap-3">
+            <Loader2 className="h-7 w-7 animate-spin text-[#111827]" />
+            <p className="text-sm">Loading Hindsight memory banks and 30-day dispute benchmark...</p>
           </div>
         ) : (
           <>
