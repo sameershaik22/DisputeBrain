@@ -202,15 +202,23 @@ class DisputeSolverAgent:
         self._seeded_tenants: set[str] = set()
         self.case_history: list[dict] = []
 
-    def ensure_seeded(self, tenant_id: str = "tenant_acme") -> int:
+    def ensure_seeded(self, tenant_id: str = "tenant_acme", cloud_sync: bool = True) -> int:
         norm_tenant = self.security.normalize_tenant(tenant_id)
-        if norm_tenant not in self._seeded_tenants:
-            count = self.memory.seed_merchant_events(MERCHANT_EVENTS, tenant_id=norm_tenant)
-            self._seeded_tenants.add(norm_tenant)
-            return count
+        if cloud_sync:
+            if norm_tenant not in self._seeded_tenants:
+                count = self.memory.seed_merchant_events(MERCHANT_EVENTS, tenant_id=norm_tenant, cloud_sync=True)
+                self._seeded_tenants.add(norm_tenant)
+                return count
+        else:
+            self.memory.seed_merchant_events(MERCHANT_EVENTS, tenant_id=norm_tenant, cloud_sync=False)
         return len(MERCHANT_EVENTS)
 
-    def _recall_for_dispute(self, dispute: DisputeCase, tenant_id: str = "tenant_acme") -> list[RecalledMemoryItem]:
+    def _recall_for_dispute(
+        self,
+        dispute: DisputeCase,
+        tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
+    ) -> list[RecalledMemoryItem]:
         query = (
             f"Find all orders, carrier proof of delivery, support tickets, linked accounts, "
             f"device fingerprints, and login telemetry related to {dispute.order_id}, "
@@ -222,7 +230,12 @@ class DisputeSolverAgent:
             dispute.customer_name.split()[0],
             dispute.customer_name.split()[-1],
         ]
-        return self.memory.recall_dispute_context(query=query, query_tokens=tokens, tenant_id=tenant_id)
+        return self.memory.recall_dispute_context(
+            query=query,
+            query_tokens=tokens,
+            tenant_id=tenant_id,
+            cloud_sync=cloud_sync,
+        )
 
     def solve_comparison(
         self,
@@ -507,8 +520,7 @@ class DisputeSolverAgent:
         norm_tenant = self.security.normalize_tenant(tenant_id)
         if reset_first:
             self.memory.reset_local_mirror()
-            self._seeded_tenants.discard(norm_tenant)
-        self.ensure_seeded(tenant_id=norm_tenant)
+        self.ensure_seeded(tenant_id=norm_tenant, cloud_sync=False)
 
         points: list[SimulationPoint] = []
         stateless_wins = 0
@@ -534,8 +546,8 @@ class DisputeSolverAgent:
             st_critic = self.critic._deterministic_review(dispute, st_dossier, [], st_forensics)
             stateless_metrics.append(self._score_evidence_metrics(dispute, [], st_dossier, st_forensics, st_critic))
 
-            # Recall for Retrieval-Only and Full Hindsight
-            recalled = self._recall_for_dispute(dispute, tenant_id=norm_tenant)
+            # Recall for Retrieval-Only and Full Hindsight (batch simulation uses fast local mirror)
+            recalled = self._recall_for_dispute(dispute, tenant_id=norm_tenant, cloud_sync=False)
             forensics = build_forensic_investigation(dispute, recalled)
 
             # Track 2: Hindsight Retrieval Only (recall without Mental Models or Directives)
@@ -550,10 +562,10 @@ class DisputeSolverAgent:
             retrieval_metrics.append(self._score_evidence_metrics(dispute, recalled, ret_dossier, forensics, ret_critic))
 
             # Track 3: Full Hindsight Loop (recall + reflect + Mental Models + Directives + Post-Mortem)
-            prior_model = self.memory.get_issuer_mental_model(dispute.issuer_bank, tenant_id=norm_tenant)
-            directives_before = self.memory.list_issuer_directives(dispute.issuer_bank, tenant_id=norm_tenant)
+            prior_model = self.memory.get_issuer_mental_model(dispute.issuer_bank, tenant_id=norm_tenant, cloud_sync=False)
+            directives_before = self.memory.list_issuer_directives(dispute.issuer_bank, tenant_id=norm_tenant, cloud_sync=False)
             reflected_text = self.memory.reflect_issuer_strategy(
-                dispute.issuer_bank, dispute.reason_code, tenant_id=norm_tenant
+                dispute.issuer_bank, dispute.reason_code, tenant_id=norm_tenant, cloud_sync=False
             )
             mem_dossier = self._build_progressive_dossier(
                 dispute=dispute,
@@ -574,6 +586,7 @@ class DisputeSolverAgent:
                 verdict=mem_verdict,
                 prior_model=prior_model,
                 tenant_id=norm_tenant,
+                cloud_sync=False,
             )
 
             newly_learned = directives_after[-1].rule if len(directives_after) > len(directives_before) else None
@@ -607,13 +620,13 @@ class DisputeSolverAgent:
             if adjudicate_dispute(h_dispute, st_d).won:
                 unseen_st_wins += 1
 
-            h_recalled = self._recall_for_dispute(h_dispute, tenant_id=norm_tenant)
+            h_recalled = self._recall_for_dispute(h_dispute, tenant_id=norm_tenant, cloud_sync=False)
             ret_d = self._build_progressive_dossier(h_dispute, h_recalled, "", [])
             if adjudicate_dispute(h_dispute, ret_d).won:
                 unseen_ret_wins += 1
 
-            h_model = self.memory.get_issuer_mental_model(h_dispute.issuer_bank, tenant_id=norm_tenant)
-            h_dirs = [d.rule for d in self.memory.list_issuer_directives(h_dispute.issuer_bank, tenant_id=norm_tenant)]
+            h_model = self.memory.get_issuer_mental_model(h_dispute.issuer_bank, tenant_id=norm_tenant, cloud_sync=False)
+            h_dirs = [d.rule for d in self.memory.list_issuer_directives(h_dispute.issuer_bank, tenant_id=norm_tenant, cloud_sync=False)]
             mem_d = self._build_progressive_dossier(h_dispute, h_recalled, h_model.content, h_dirs)
             if adjudicate_dispute(h_dispute, mem_d).won:
                 unseen_mem_wins += 1
@@ -661,11 +674,11 @@ class DisputeSolverAgent:
         ]
 
         final_models: list[MentalModelSnapshot] = [
-            self.memory.get_issuer_mental_model(b, tenant_id=norm_tenant) for b in ("chase", "amex", "stripe")
+            self.memory.get_issuer_mental_model(b, tenant_id=norm_tenant, cloud_sync=False) for b in ("chase", "amex", "stripe")
         ]
         final_directives: list[DirectiveItem] = []
         for b in ("chase", "amex", "stripe"):
-            final_directives.extend(self.memory.list_issuer_directives(b, tenant_id=norm_tenant))
+            final_directives.extend(self.memory.list_issuer_directives(b, tenant_id=norm_tenant, cloud_sync=False))
 
         return SimulationResponse(
             total_disputes=total,

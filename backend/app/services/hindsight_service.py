@@ -272,7 +272,7 @@ class HindsightMemoryService:
     def _bank(self, tenant_id: str, logical_bank: str) -> str:
         return self._security.scoped_bank_id(tenant_id, logical_bank)
 
-    def ensure_core_banks(self, tenant_id: str = "tenant_acme") -> None:
+    def ensure_core_banks(self, tenant_id: str = "tenant_acme", cloud_sync: bool = True) -> None:
         banks_spec = [
             (
                 self._bank(tenant_id, settings.merchant_bank_id),
@@ -297,7 +297,7 @@ class HindsightMemoryService:
         ]
         for bank_id, name, mission in banks_spec:
             self._mirror.ensure_bank(bank_id, name, mission)
-            if self._client is not None:
+            if cloud_sync and self._client is not None:
                 try:
                     self._client.create_bank(
                         bank_id=bank_id,
@@ -310,8 +310,13 @@ class HindsightMemoryService:
                 except Exception as exc:
                     logger.debug("create_bank(%s) note: %s", bank_id, exc)
 
-    def seed_merchant_events(self, events: list[MerchantEvent], tenant_id: str = "tenant_acme") -> int:
-        self.ensure_core_banks(tenant_id=tenant_id)
+    def seed_merchant_events(
+        self,
+        events: list[MerchantEvent],
+        tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
+    ) -> int:
+        self.ensure_core_banks(tenant_id=tenant_id, cloud_sync=cloud_sync)
         bank_id = self._bank(tenant_id, settings.merchant_bank_id)
         batch_items: list[dict[str, Any]] = []
         for ev in events:
@@ -335,7 +340,7 @@ class HindsightMemoryService:
                 }
             )
 
-        if self._client is not None and batch_items:
+        if cloud_sync and self._client is not None and batch_items:
             try:
                 if len(batch_items) == 1:
                     item = batch_items[0]
@@ -375,9 +380,10 @@ class HindsightMemoryService:
         query: str,
         query_tokens: list[str],
         tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
     ) -> list[RecalledMemoryItem]:
         bank_id = self._bank(tenant_id, settings.merchant_bank_id)
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 res = self._client.recall(
                     bank_id=bank_id,
@@ -464,7 +470,12 @@ class HindsightMemoryService:
 
         return self._mirror.recall(bank_id, query_tokens=query_tokens, limit=8)
 
-    def get_issuer_mental_model(self, issuer_bank: str, tenant_id: str = "tenant_acme") -> MentalModelSnapshot:
+    def get_issuer_mental_model(
+        self,
+        issuer_bank: str,
+        tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
+    ) -> MentalModelSnapshot:
         bank_id = self._bank(tenant_id, f"issuer_{issuer_bank}")
         model_name = f"{issuer_bank.upper()} Adjudication Playbook"
         default_text = (
@@ -472,7 +483,7 @@ class HindsightMemoryService:
             "Standard transaction receipt only."
         )
 
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 res = self._client.list_mental_models(bank_id=bank_id, detail="full")
                 items = getattr(res, "items", None) or []
@@ -508,10 +519,16 @@ class HindsightMemoryService:
 
         return self._mirror.get_or_init_mental_model(bank_id, model_name, default_text)
 
-    def reflect_issuer_strategy(self, issuer_bank: str, reason_code: str, tenant_id: str = "tenant_acme") -> str:
+    def reflect_issuer_strategy(
+        self,
+        issuer_bank: str,
+        reason_code: str,
+        tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
+    ) -> str:
         bank_id = self._bank(tenant_id, f"issuer_{issuer_bank}")
         self._mirror.increment_directive_usage(bank_id)
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 res = self._client.reflect(
                     bank_id=bank_id,
@@ -531,9 +548,14 @@ class HindsightMemoryService:
         model = self.get_issuer_mental_model(issuer_bank, tenant_id=tenant_id)
         return model.content
 
-    def list_issuer_directives(self, issuer_bank: str, tenant_id: str = "tenant_acme") -> list[DirectiveItem]:
+    def list_issuer_directives(
+        self,
+        issuer_bank: str,
+        tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
+    ) -> list[DirectiveItem]:
         bank_id = self._bank(tenant_id, f"issuer_{issuer_bank}")
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 res = self._client.list_directives(bank_id=bank_id)
                 items = getattr(res, "items", None) or []
@@ -564,6 +586,7 @@ class HindsightMemoryService:
         new_directive_rule: str | None,
         delta_summary: str = "Updated from dispute outcome",
         tenant_id: str = "tenant_acme",
+        cloud_sync: bool = True,
     ) -> tuple[MentalModelSnapshot, list[DirectiveItem]]:
         bank_id = self._bank(tenant_id, f"issuer_{issuer_bank}")
         model_name = f"{issuer_bank.upper()} Adjudication Playbook"
@@ -587,7 +610,7 @@ class HindsightMemoryService:
         if new_directive_rule:
             validated_directive = self._mirror.add_directive(bank_id, rule=new_directive_rule, learned_from=dispute_id)
 
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 self._client.retain(
                     bank_id=bank_id,
@@ -622,7 +645,7 @@ class HindsightMemoryService:
                 self.last_cloud_error = str(exc)
                 logger.warning("Hindsight Cloud postmortem sync note: %s", exc)
 
-        return updated_model, self.list_issuer_directives(issuer_bank, tenant_id=tenant_id)
+        return updated_model, self.list_issuer_directives(issuer_bank, tenant_id=tenant_id, cloud_sync=cloud_sync)
 
     def record_human_approval(
         self,
@@ -661,7 +684,7 @@ class HindsightMemoryService:
             source_channel="approval",
             doc_id=f"approval_{dispute_id}_v{next_version}",
         )
-        if self._client is not None:
+        if cloud_sync and self._client is not None:
             try:
                 self._client.retain(
                     bank_id=bank_id,

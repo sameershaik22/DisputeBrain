@@ -28,6 +28,7 @@ def run_postmortem(
     verdict: BankVerdict,
     prior_model: MentalModelSnapshot,
     tenant_id: str = "tenant_acme",
+    cloud_sync: bool = True,
 ) -> tuple[MentalModelSnapshot, list[DirectiveItem], str]:
     """
     Closed-loop learning worker:
@@ -85,5 +86,6 @@ def run_postmortem(
         new_directive_rule=learned_rule,
         delta_summary=delta_summary,
         tenant_id=tenant_id,
+        cloud_sync=cloud_sync,
     )
     return updated_model, directives, note
