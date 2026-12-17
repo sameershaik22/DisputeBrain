@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from typing import Any
 
 import httpx
@@ -33,6 +34,7 @@ class GroqReasoningService:
         self._security = security or SecurityService()
         self._client = Groq(api_key=settings.groq_api_key, timeout=15.0) if settings.groq_api_key else None
         self.last_error: str | None = None
+        self._model_cooldown: dict[str, float] = {}
 
     def _active_openai_compat_target(self) -> tuple[str, str, str, str] | None:
         """Returns (provider_label, base_url, api_key, model_name) for fast non-Groq providers."""
@@ -198,6 +200,7 @@ class GroqReasoningService:
                     logger.warning("Groq model %s failed (%s); falling back.", model_name, exc)
 
         if settings.gemini_api_key:
+            now = time.monotonic()
             configured_model = settings.gemini_model.removeprefix("models/")
             candidates = [
                 *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
@@ -205,6 +208,9 @@ class GroqReasoningService:
                 "gemini-flash-latest",
             ]
             for g_idx, model in enumerate(dict.fromkeys(candidates)):
+                if self._model_cooldown.get(model, 0.0) > now:
+                    fallback_triggered = True
+                    continue
                 try:
                     payload = self._call_gemini_native_json(
                         model_name=model,
@@ -233,6 +239,7 @@ class GroqReasoningService:
                     )
                 except Exception as exc:
                     fallback_triggered = True
+                    self._model_cooldown[model] = time.monotonic() + 45.0
                     self.last_error = f"gemini:{model}: {exc}"
                     logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
 

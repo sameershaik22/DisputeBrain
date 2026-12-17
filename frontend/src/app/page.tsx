@@ -63,6 +63,7 @@ export default function HomePage() {
   const [probedLive, setProbedLive] = useState(false);
   const [probing, setProbing] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const [initialLoading, setInitialLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   async function refreshHistoryAndApprovals() {
@@ -76,30 +77,36 @@ export default function HomePage() {
   }
 
   async function bootstrapDemo() {
-    setLoading(true);
-    setProbing(true);
+    setInitialLoading(true);
     setError(null);
     try {
-      const [h, ih, list, hero, sim] = await Promise.all([
+      const [h, list, sim] = await Promise.all([
         api.health(),
-        api.integrationsHealth(true),
         api.listDisputes(),
-        api.runHeroCase(true, { role: "ops_lead" }),
         api.simulateCurve(false, { role: "ops_lead" }),
       ]);
       setHealth(h);
-      setIntegHealth(ih);
-      setProbedLive(true);
       setDisputes(list);
-      setComparison(hero);
       setSimulation(sim);
-      setSelectedId(hero.dispute.dispute_id);
       await refreshHistoryAndApprovals();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to connect to DisputeBrain API on port 8000.");
     } finally {
+      setInitialLoading(false);
+    }
+
+    // Hydrate live integration telemetry and Hero Case in the background so Overview opens instantly
+    void handleProbeLive();
+    setLoading(true);
+    try {
+      const hero = await api.runHeroCase(true, { role: "ops_lead" });
+      setComparison(hero);
+      setSelectedId(hero.dispute.dispute_id);
+      await refreshHistoryAndApprovals();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run Hero Case investigation.");
+    } finally {
       setLoading(false);
-      setProbing(false);
     }
   }
 
@@ -248,34 +255,32 @@ export default function HomePage() {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-[#0A2540] font-medium">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      probing || !probedLive
-                        ? "bg-[#94A3B8]"
-                        : integHealth?.hindsight.live_verified
+                    className={`h-1.5 w-1.5 rounded-full ${probing || !probedLive
+                      ? "bg-[#94A3B8]"
+                      : integHealth?.hindsight.live_verified
                         ? "bg-[#10B981]"
                         : "bg-[#D97706]"
-                    }`}
+                      }`}
                   />
                   {probing || !probedLive
                     ? "Verifying Hindsight..."
                     : integHealth?.hindsight.live_verified
-                    ? "Hindsight Cloud Live"
-                    : health.memory_backend_mode === "hindsight_cloud"
-                    ? "Hindsight Fallback"
-                    : "Local Sim Mirror"}
+                      ? "Hindsight Cloud Live"
+                      : health.memory_backend_mode === "hindsight_cloud"
+                        ? "Hindsight Fallback"
+                        : "Local Sim Mirror"}
                 </span>
                 <Database className="h-3 w-3 text-[#94A3B8]" />
               </div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-[#64748B] font-mono text-[10px] truncate">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      probing || !probedLive
-                        ? "bg-[#94A3B8]"
-                        : integHealth?.groq.live_verified
+                    className={`h-1.5 w-1.5 rounded-full ${probing || !probedLive
+                      ? "bg-[#94A3B8]"
+                      : integHealth?.groq.live_verified
                         ? "bg-[#10B981]"
                         : "bg-[#D97706]"
-                    }`}
+                      }`}
                   />
                   {integHealth?.groq.model || integHealth?.groq.reasoning_model || health.llm_provider || "Deterministic Synth"}
                 </span>
@@ -350,10 +355,10 @@ export default function HomePage() {
               </div>
             )}
 
-            {loading && !comparison ? (
+            {initialLoading ? (
               <div className="flex flex-col items-center justify-center py-24 text-[#64748B] gap-3">
                 <Loader2 className="h-6 w-6 animate-spin text-[#0A2540]" />
-                <p className="text-xs">Loading Hindsight memory banks and investigation history...</p>
+                <p className="text-xs">Connecting to DisputeBrain Risk OS...</p>
               </div>
             ) : (
               <>
@@ -394,15 +399,31 @@ export default function HomePage() {
                   />
                 )}
 
-                {tab === "memory" && comparison && <MemoryXRay data={comparison} userRole={userRole} />}
+                {tab === "memory" && (
+                  comparison ? (
+                    <MemoryXRay data={comparison} userRole={userRole} />
+                  ) : (
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-12 flex flex-col items-center justify-center gap-3 text-xs text-[#64748B]">
+                      <Loader2 className="h-5 w-5 animate-spin text-[#2563EB]" />
+                      <span>Recalling Hindsight entity graph &amp; bank provenance for Hero Case...</span>
+                    </div>
+                  )
+                )}
 
-                {tab === "warroom" && comparison && (
-                  <BandWarRoom
-                    data={comparison}
-                    userRole={userRole}
-                    integHealth={integHealth}
-                    onApproved={() => void handleSelectDispute(comparison.dispute.dispute_id)}
-                  />
+                {tab === "warroom" && (
+                  comparison ? (
+                    <BandWarRoom
+                      data={comparison}
+                      userRole={userRole}
+                      integHealth={integHealth}
+                      onApproved={() => void handleSelectDispute(comparison.dispute.dispute_id)}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-12 flex flex-col items-center justify-center gap-3 text-xs text-[#64748B]">
+                      <Loader2 className="h-5 w-5 animate-spin text-[#2563EB]" />
+                      <span>Hydrating Critic &amp; Human Approval Gate for Hero Case...</span>
+                    </div>
+                  )
                 )}
 
                 {tab === "analytics" && simulation && (
