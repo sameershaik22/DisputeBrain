@@ -94,6 +94,8 @@ class GroqReasoningService:
                     "live_verified": True,
                     "provider": "groq",
                     "model": settings.groq_reasoning_model,
+                    "reasoning_model": settings.groq_reasoning_model,
+                    "fast_model": settings.groq_fast_model,
                     "available_models": count,
                 }
             except Exception as exc:
@@ -116,10 +118,17 @@ class GroqReasoningService:
                         timeout=8.0,
                     )
                     r.raise_for_status()
-                    return {"configured": True, "live_verified": True, "provider": "gemini", "model": model}
+                    return {
+                        "configured": True,
+                        "live_verified": True,
+                        "provider": "gemini",
+                        "model": model,
+                        "reasoning_model": model,
+                        "fast_model": model,
+                    }
                 except Exception as exc:
                     self.last_error = str(exc)
-            return {"configured": True, "live_verified": False, "provider": "gemini", "model": candidates[0], "reason": self.last_error}
+            return {"configured": True, "live_verified": False, "provider": "gemini", "model": candidates[0], "reasoning_model": candidates[0], "fast_model": candidates[0], "reason": self.last_error}
 
         compat = self._active_openai_compat_target()
         if compat is not None and compat[0] != "gemini":

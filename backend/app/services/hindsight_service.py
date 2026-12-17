@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+import threading
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Coroutine, Literal
 
 from hindsight_client import Hindsight
 
@@ -225,17 +227,42 @@ class HindsightMemoryService:
         self._security = security or SecurityService()
         self._mirror = _LocalMemoryMirror()
         self._client: Hindsight | None = None
+        self._cloud_loop: asyncio.AbstractEventLoop | None = None
+        self._cloud_thread: threading.Thread | None = None
         self.last_cloud_error: str | None = None
         if settings.hindsight_api_key:
             try:
-                self._client = Hindsight(
-                    base_url=settings.hindsight_api_url,
-                    api_key=settings.hindsight_api_key,
-                )
+                loop = asyncio.new_event_loop()
+                ready = threading.Event()
+
+                def _loop_runner() -> None:
+                    asyncio.set_event_loop(loop)
+                    ready.set()
+                    loop.run_forever()
+
+                thread = threading.Thread(target=_loop_runner, name="hindsight-cloud-loop", daemon=True)
+                thread.start()
+                ready.wait(timeout=2.0)
+
+                async def _init_client() -> Hindsight:
+                    return Hindsight(
+                        base_url=settings.hindsight_api_url,
+                        api_key=settings.hindsight_api_key,
+                    )
+
+                self._cloud_loop = loop
+                self._cloud_thread = thread
+                self._client = asyncio.run_coroutine_threadsafe(_init_client(), loop).result(timeout=5.0)
             except Exception as exc:
                 self.last_cloud_error = str(exc)
                 logger.warning("Failed to initialize live Hindsight client (%s); using local mirror simulation.", exc)
                 self._client = None
+
+    def _run_cloud(self, fn: Callable[[Hindsight], Coroutine[Any, Any, Any]], timeout: float = 15.0) -> Any:
+        if self._client is None or self._cloud_loop is None:
+            raise RuntimeError("Hindsight Cloud client is not configured.")
+        client = self._client
+        return asyncio.run_coroutine_threadsafe(fn(client), self._cloud_loop).result(timeout=timeout)
 
     @property
     def backend_mode(self) -> Literal["hindsight_cloud", "local_mirror_simulation"]:
@@ -250,12 +277,13 @@ class HindsightMemoryService:
                 "reason": "HINDSIGHT_API_KEY not set in .env",
             }
         try:
-            ver = self._client.get_version()
+            ver = self._run_cloud(lambda c: c.aget_version(), timeout=10.0)
+            api_ver = getattr(ver, "api_version", None) or getattr(ver, "version", None) or str(ver)
             return {
                 "configured": True,
                 "live_verified": True,
                 "mode": "hindsight_cloud",
-                "version": str(getattr(ver, "version", ver)),
+                "version": str(api_ver),
             }
         except Exception as exc:
             self.last_cloud_error = str(exc)
@@ -299,13 +327,16 @@ class HindsightMemoryService:
             self._mirror.ensure_bank(bank_id, name, mission)
             if cloud_sync and self._client is not None:
                 try:
-                    self._client.create_bank(
-                        bank_id=bank_id,
-                        name=name,
-                        mission=mission,
-                        enable_observations=True,
-                        enable_temporal_retrieval=True,
-                        enable_graph_retrieval=True,
+                    self._run_cloud(
+                        lambda c, b=bank_id, n=name, m=mission: c.acreate_bank(
+                            bank_id=b,
+                            name=n,
+                            mission=m,
+                            enable_observations=True,
+                            enable_temporal_retrieval=True,
+                            enable_graph_retrieval=True,
+                        ),
+                        timeout=12.0,
                     )
                 except Exception as exc:
                     logger.debug("create_bank(%s) note: %s", bank_id, exc)
@@ -344,17 +375,23 @@ class HindsightMemoryService:
             try:
                 if len(batch_items) == 1:
                     item = batch_items[0]
-                    self._client.retain(
-                        bank_id=bank_id,
-                        content=item["content"],
-                        timestamp=item["timestamp"],
-                        document_id=item["document_id"],
-                        context=item["context"],
-                        tags=item["tags"],
-                        metadata=item["metadata"],
+                    self._run_cloud(
+                        lambda c: c.aretain(
+                            bank_id=bank_id,
+                            content=item["content"],
+                            timestamp=item["timestamp"],
+                            document_id=item["document_id"],
+                            context=item["context"],
+                            tags=item["tags"],
+                            metadata=item["metadata"],
+                        ),
+                        timeout=20.0,
                     )
                 else:
-                    self._client.retain_batch(bank_id=bank_id, items=batch_items)
+                    self._run_cloud(
+                        lambda c: c.aretain_batch(bank_id=bank_id, items=batch_items),
+                        timeout=30.0,
+                    )
             except Exception as exc:
                 self.last_cloud_error = str(exc)
                 logger.warning("Hindsight Cloud retain fallback: %s", exc)
@@ -385,13 +422,16 @@ class HindsightMemoryService:
         bank_id = self._bank(tenant_id, settings.merchant_bank_id)
         if cloud_sync and self._client is not None:
             try:
-                res = self._client.recall(
-                    bank_id=bank_id,
-                    query=query,
-                    types=["world", "experience"],
-                    budget="high",
-                    max_tokens=4096,
-                    include_entities=True,
+                res = self._run_cloud(
+                    lambda c: c.arecall(
+                        bank_id=bank_id,
+                        query=query,
+                        types=["world", "experience"],
+                        budget="high",
+                        max_tokens=4096,
+                        include_entities=True,
+                    ),
+                    timeout=20.0,
                 )
                 results = getattr(res, "results", None) or []
                 if results:
@@ -485,15 +525,21 @@ class HindsightMemoryService:
 
         if cloud_sync and self._client is not None:
             try:
-                res = self._client.list_mental_models(bank_id=bank_id, detail="full")
+                res = self._run_cloud(
+                    lambda c: c.alist_mental_models(bank_id=bank_id, detail="full"),
+                    timeout=12.0,
+                )
                 items = getattr(res, "items", None) or []
                 if items:
                     top = items[0]
                     mm_id = getattr(top, "id", None)
                     history_entries: list[MentalModelHistoryEntry] = []
-                    if mm_id and hasattr(self._client, "get_mental_model_history"):
+                    if mm_id and hasattr(self._client, "aget_mental_model_history"):
                         try:
-                            hist = self._client.get_mental_model_history(bank_id=bank_id, mental_model_id=str(mm_id))
+                            hist = self._run_cloud(
+                                lambda c: c.aget_mental_model_history(bank_id=bank_id, mental_model_id=str(mm_id)),
+                                timeout=10.0,
+                            )
                             for idx, h in enumerate(getattr(hist, "items", None) or [], start=1):
                                 history_entries.append(
                                     MentalModelHistoryEntry(
@@ -530,14 +576,17 @@ class HindsightMemoryService:
         self._mirror.increment_directive_usage(bank_id)
         if cloud_sync and self._client is not None:
             try:
-                res = self._client.reflect(
-                    bank_id=bank_id,
-                    query=(
-                        f"What evidence structure and directives are mandatory to win a {issuer_bank.upper()} "
-                        f"reason code {reason_code} dispute based on past wins and losses?"
+                res = self._run_cloud(
+                    lambda c: c.areflect(
+                        bank_id=bank_id,
+                        query=(
+                            f"What evidence structure and directives are mandatory to win a {issuer_bank.upper()} "
+                            f"reason code {reason_code} dispute based on past wins and losses?"
+                        ),
+                        budget="low",
+                        apply_all_directives=True,
                     ),
-                    budget="low",
-                    apply_all_directives=True,
+                    timeout=15.0,
                 )
                 text = getattr(res, "text", None)
                 if text:
@@ -557,7 +606,10 @@ class HindsightMemoryService:
         bank_id = self._bank(tenant_id, f"issuer_{issuer_bank}")
         if cloud_sync and self._client is not None:
             try:
-                res = self._client.list_directives(bank_id=bank_id)
+                res = self._run_cloud(
+                    lambda c: c.alist_directives(bank_id=bank_id),
+                    timeout=12.0,
+                )
                 items = getattr(res, "items", None) or []
                 if items:
                     return [
@@ -612,35 +664,50 @@ class HindsightMemoryService:
 
         if cloud_sync and self._client is not None:
             try:
-                self._client.retain(
-                    bank_id=bank_id,
-                    content=outcome_summary,
-                    document_id=f"outcome_{dispute_id}",
-                    context="dispute_postmortem",
-                    tags=[dispute_id, issuer_bank],
+                self._run_cloud(
+                    lambda c: c.aretain(
+                        bank_id=bank_id,
+                        content=outcome_summary,
+                        document_id=f"outcome_{dispute_id}",
+                        context="dispute_postmortem",
+                        tags=[dispute_id, issuer_bank],
+                    ),
+                    timeout=15.0,
                 )
                 if validated_directive is not None:
-                    self._client.create_directive(
-                        bank_id=bank_id,
-                        name=f"Rule from {dispute_id}",
-                        content=validated_directive.rule,
-                        priority=10,
-                        is_active=True,
-                        tags=[issuer_bank],
+                    self._run_cloud(
+                        lambda c: c.acreate_directive(
+                            bank_id=bank_id,
+                            name=f"Rule from {dispute_id}",
+                            content=validated_directive.rule,
+                            priority=10,
+                            is_active=True,
+                            tags=[issuer_bank],
+                        ),
+                        timeout=12.0,
                     )
-                existing_models = self._client.list_mental_models(bank_id=bank_id)
+                existing_models = self._run_cloud(
+                    lambda c: c.alist_mental_models(bank_id=bank_id),
+                    timeout=12.0,
+                )
                 items = getattr(existing_models, "items", None) or []
                 if not items:
-                    self._client.create_mental_model(
-                        bank_id=bank_id,
-                        name=model_name,
-                        source_query=f"Summarize winning evidence rules and rejection pitfalls for {issuer_bank.upper()}.",
-                        trigger={"refresh_after_consolidation": True},
+                    self._run_cloud(
+                        lambda c: c.acreate_mental_model(
+                            bank_id=bank_id,
+                            name=model_name,
+                            source_query=f"Summarize winning evidence rules and rejection pitfalls for {issuer_bank.upper()}.",
+                            trigger={"refresh_after_consolidation": True},
+                        ),
+                        timeout=12.0,
                     )
                 else:
                     mm_id = getattr(items[0], "id", None)
                     if mm_id:
-                        self._client.refresh_mental_model(bank_id=bank_id, mental_model_id=str(mm_id))
+                        self._run_cloud(
+                            lambda c: c.arefresh_mental_model(bank_id=bank_id, mental_model_id=str(mm_id)),
+                            timeout=12.0,
+                        )
             except Exception as exc:
                 self.last_cloud_error = str(exc)
                 logger.warning("Hindsight Cloud postmortem sync note: %s", exc)
@@ -686,13 +753,16 @@ class HindsightMemoryService:
         )
         if self._client is not None:
             try:
-                self._client.retain(
-                    bank_id=bank_id,
-                    content=receipt,
-                    timestamp=ts,
-                    document_id=f"approval_{dispute_id}_v{next_version}",
-                    context="band_ai_human_gate",
-                    tags=[dispute_id, "human_approval", issuer_bank, evidence_hash],
+                self._run_cloud(
+                    lambda c: c.aretain(
+                        bank_id=bank_id,
+                        content=receipt,
+                        timestamp=ts,
+                        document_id=f"approval_{dispute_id}_v{next_version}",
+                        context="band_ai_human_gate",
+                        tags=[dispute_id, "human_approval", issuer_bank, evidence_hash],
+                    ),
+                    timeout=15.0,
                 )
             except Exception as exc:
                 self.last_cloud_error = str(exc)
@@ -758,11 +828,20 @@ class HindsightMemoryService:
 
         if self._client is not None:
             try:
-                mem_res = self._client.list_memories(bank_id=scoped_id, limit=12)
+                mem_res = self._run_cloud(
+                    lambda c: c.alist_memories(bank_id=scoped_id, limit=12),
+                    timeout=12.0,
+                )
                 mem_items = getattr(mem_res, "items", None) or []
-                mm_res = self._client.list_mental_models(bank_id=scoped_id, detail="full")
+                mm_res = self._run_cloud(
+                    lambda c: c.alist_mental_models(bank_id=scoped_id, detail="full"),
+                    timeout=12.0,
+                )
                 mm_items = getattr(mm_res, "items", None) or []
-                dir_res = self._client.list_directives(bank_id=scoped_id)
+                dir_res = self._run_cloud(
+                    lambda c: c.alist_directives(bank_id=scoped_id),
+                    timeout=12.0,
+                )
                 dir_items = getattr(dir_res, "items", None) or []
                 if mem_items or mm_items or dir_items:
                     models = [

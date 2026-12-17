@@ -77,17 +77,19 @@ export default function HomePage() {
 
   async function bootstrapDemo() {
     setLoading(true);
+    setProbing(true);
     setError(null);
     try {
       const [h, ih, list, hero, sim] = await Promise.all([
         api.health(),
-        api.integrationsHealth(false),
+        api.integrationsHealth(true),
         api.listDisputes(),
         api.runHeroCase(true, { role: "ops_lead" }),
         api.simulateCurve(false, { role: "ops_lead" }),
       ]);
       setHealth(h);
       setIntegHealth(ih);
+      setProbedLive(true);
       setDisputes(list);
       setComparison(hero);
       setSimulation(sim);
@@ -97,6 +99,7 @@ export default function HomePage() {
       setError(err instanceof Error ? err.message : "Failed to connect to DisputeBrain API on port 8000.");
     } finally {
       setLoading(false);
+      setProbing(false);
     }
   }
 
@@ -161,7 +164,7 @@ export default function HomePage() {
   const activeNav = navItems.find((n) => n.id === tab) ?? navItems[0];
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8FA] text-[#0A2540]">
+    <div className="min-h-screen flex fintech-workspace-bg text-[#0A2540]">
       {/* Left Enterprise Workspace Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#E2E8F0] bg-white">
         <div className="h-14 px-5 flex items-center gap-2.5 border-b border-[#F1F5F9]">
@@ -186,11 +189,10 @@ export default function HomePage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer ${
-                    active
-                      ? "bg-[#EFF6FF] text-[#1D4ED8]"
-                      : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0A2540]"
-                  }`}
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer ${active
+                    ? "bg-[#EFF6FF] text-[#1D4ED8]"
+                    : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0A2540]"
+                    }`}
                 >
                   <span className={active ? "text-[#2563EB]" : "text-[#94A3B8]"}>{item.icon}</span>
                   <div className="min-w-0 flex-1">
@@ -241,19 +243,25 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => void handleProbeLive()}
-              className="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-left text-[11px] hover:bg-[#F8FAFC] transition cursor-pointer space-y-1"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-left text-[11px] hover:bg-[#F8FAFC] transition cursor-pointer space-y-1 shadow-2xs"
             >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-[#0A2540] font-medium">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      probedLive && integHealth?.hindsight.live_verified ? "bg-[#047857]" : "bg-[#B45309]"
+                      probing || !probedLive
+                        ? "bg-[#94A3B8]"
+                        : integHealth?.hindsight.live_verified
+                        ? "bg-[#10B981]"
+                        : "bg-[#D97706]"
                     }`}
                   />
-                  {health.memory_backend_mode === "hindsight_cloud"
-                    ? probedLive && integHealth?.hindsight.live_verified
-                      ? "Hindsight Verified"
-                      : "Hindsight (Click Verify)"
+                  {probing || !probedLive
+                    ? "Verifying Hindsight..."
+                    : integHealth?.hindsight.live_verified
+                    ? "Hindsight Cloud Live"
+                    : health.memory_backend_mode === "hindsight_cloud"
+                    ? "Hindsight Fallback"
                     : "Local Sim Mirror"}
                 </span>
                 <Database className="h-3 w-3 text-[#94A3B8]" />
@@ -262,10 +270,14 @@ export default function HomePage() {
                 <span className="inline-flex items-center gap-1.5 text-[#64748B] font-mono text-[10px] truncate">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      probedLive && integHealth?.groq.live_verified ? "bg-[#047857]" : "bg-[#B45309]"
+                      probing || !probedLive
+                        ? "bg-[#94A3B8]"
+                        : integHealth?.groq.live_verified
+                        ? "bg-[#10B981]"
+                        : "bg-[#D97706]"
                     }`}
                   />
-                  {health.groq_live ? (health.llm_provider || "LLM Configured") : "Deterministic Synth"}
+                  {integHealth?.groq.model || integHealth?.groq.reasoning_model || health.llm_provider || "Deterministic Synth"}
                 </span>
                 <Activity className="h-3 w-3 text-[#94A3B8] shrink-0" />
               </div>
@@ -322,9 +334,8 @@ export default function HomePage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${
-                tab === item.id ? "bg-[#0A2540] text-white" : "text-[#475569] bg-[#F1F5F9]"
-              }`}
+              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${tab === item.id ? "bg-[#0A2540] text-white" : "text-[#475569] bg-[#F1F5F9]"
+                }`}
             >
               {item.label}
             </button>

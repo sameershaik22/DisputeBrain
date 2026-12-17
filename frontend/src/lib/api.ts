@@ -285,7 +285,15 @@ export interface MemoryXRayResponse {
 
 export interface IntegrationsHealth {
   hindsight: { configured: boolean; live_verified: boolean; mode: string; reason?: string; version?: string };
-  groq: { configured: boolean; live_verified: boolean; reasoning_model: string; fast_model: string; reason?: string };
+  groq: {
+    configured: boolean;
+    live_verified: boolean;
+    provider?: string;
+    model?: string;
+    reasoning_model?: string;
+    fast_model?: string;
+    reason?: string;
+  };
   band_mcp: { configured: boolean; entrypoint: string; config_file: string };
   adjudicator: { mode: string; is_simulated: boolean; note: string };
   security: {
