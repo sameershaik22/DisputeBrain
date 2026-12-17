@@ -37,7 +37,12 @@ export default function HomePage() {
   const [selectedId, setSelectedId] = useState<string>("DSP-2026-030");
   const [comparison, setComparison] = useState<DisputeComparisonResponse | null>(null);
   const [simulation, setSimulation] = useState<SimulationResponse | null>(null);
-  const [health, setHealth] = useState<{ memory_backend_mode: string; is_simulated_memory: boolean; groq_live: boolean } | null>(null);
+  const [health, setHealth] = useState<{
+    memory_backend_mode: string;
+    is_simulated_memory: boolean;
+    groq_live: boolean;
+    llm_provider?: string;
+  } | null>(null);
   const [integHealth, setIntegHealth] = useState<IntegrationsHealth | null>(null);
   const [showHealthDrawer, setShowHealthDrawer] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -157,7 +162,7 @@ export default function HomePage() {
                 </span>
                 <span className="text-slate-600">·</span>
                 <Activity className={`h-3.5 w-3.5 ${health.groq_live ? "text-emerald-400" : "text-amber-400"}`} />
-                <span>{health.groq_live ? "Groq Live" : "Fallback Synth"}</span>
+                <span>{health.groq_live ? (health.llm_provider || "LLM Live") : "Fallback Synth"}</span>
               </button>
             )}
 

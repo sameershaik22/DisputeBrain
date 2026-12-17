@@ -74,8 +74,48 @@ class GroqReasoningService:
     def active_provider_name(self) -> str:
         if self._client is not None:
             return f"groq:{settings.groq_reasoning_model}"
+        if settings.gemini_api_key:
+            configured_model = settings.gemini_model.removeprefix("models/")
+            candidates = [
+                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",
+            ]
+            for g_idx, model in enumerate(dict.fromkeys(candidates)):
+                try:
+                    payload = self._call_gemini_native_json(
+                        model_name=model,
+                        dispute=dispute,
+                        mode=mode,
+                        recalled_memories=recalled_memories,
+                        mental_model_text=mental_model_text,
+                        directives=directives,
+                    )
+                    ehash = self._security.compute_evidence_hash(
+                        dispute.dispute_id,
+                        payload.executive_summary,
+                        payload.cited_clues,
+                        payload.evidence_sections,
+                    )
+                    return EvidenceDossier(
+                        mode="stateless" if mode == "stateless" else "hindsight_memory",
+                        executive_summary=payload.executive_summary,
+                        evidence_sections=payload.evidence_sections,
+                        cited_clues=payload.cited_clues,
+                        applied_directives=directives if mode != "stateless" else [],
+                        confidence_score=max(10, min(99, payload.confidence_score)),
+                        llm_provider_used=f"gemini:{model}",
+                        evidence_hash=ehash,
+                        fallback_triggered=fallback_triggered or g_idx > 0,
+                    )
+                except Exception as exc:
+                    fallback_triggered = True
+                    self.last_error = f"gemini:{model}: {exc}"
+                    logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
+
         compat = self._active_openai_compat_target()
-        if compat is not None:
+        if compat is not None and compat[0] != "gemini":
             return f"{compat[0]}:{compat[3]}"
         return "deterministic-fallback"
 
@@ -95,8 +135,70 @@ class GroqReasoningService:
                 self.last_error = str(exc)
                 return {"configured": True, "live_verified": False, "provider": "groq", "reason": str(exc)}
 
+        if settings.gemini_api_key:
+            configured_model = settings.gemini_model.removeprefix("models/")
+            candidates = [
+                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",
+            ]
+            for model in dict.fromkeys(candidates):
+                try:
+                    r = httpx.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                        headers={"x-goog-api-key": settings.gemini_api_key},
+                        json={"contents": [{"parts": [{"text": "Reply with OK"}]}]},
+                        timeout=20.0,
+                    )
+                    r.raise_for_status()
+                    return {"configured": True, "live_verified": True, "provider": "gemini", "model": model}
+                except Exception as exc:
+                    self.last_error = str(exc)
+            return {"configured": True, "live_verified": False, "provider": "gemini", "model": candidates[0], "reason": self.last_error}
+
+        if settings.gemini_api_key:
+            configured_model = settings.gemini_model.removeprefix("models/")
+            candidates = [
+                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",
+            ]
+            for g_idx, model in enumerate(dict.fromkeys(candidates)):
+                try:
+                    payload = self._call_gemini_native_json(
+                        model_name=model,
+                        dispute=dispute,
+                        mode=mode,
+                        recalled_memories=recalled_memories,
+                        mental_model_text=mental_model_text,
+                        directives=directives,
+                    )
+                    ehash = self._security.compute_evidence_hash(
+                        dispute.dispute_id,
+                        payload.executive_summary,
+                        payload.cited_clues,
+                        payload.evidence_sections,
+                    )
+                    return EvidenceDossier(
+                        mode="stateless" if mode == "stateless" else "hindsight_memory",
+                        executive_summary=payload.executive_summary,
+                        evidence_sections=payload.evidence_sections,
+                        cited_clues=payload.cited_clues,
+                        applied_directives=directives if mode != "stateless" else [],
+                        confidence_score=max(10, min(99, payload.confidence_score)),
+                        llm_provider_used=f"gemini:{model}",
+                        evidence_hash=ehash,
+                        fallback_triggered=fallback_triggered or g_idx > 0,
+                    )
+                except Exception as exc:
+                    fallback_triggered = True
+                    self.last_error = f"gemini:{model}: {exc}"
+                    logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
+
         compat = self._active_openai_compat_target()
-        if compat is not None:
+        if compat is not None and compat[0] != "gemini":
             provider, url, api_key, model = compat
             try:
                 r = httpx.post(
@@ -162,8 +264,48 @@ class GroqReasoningService:
                     self.last_error = f"{model_name}: {exc}"
                     logger.warning("Groq model %s failed (%s); falling back.", model_name, exc)
 
+        if settings.gemini_api_key:
+            configured_model = settings.gemini_model.removeprefix("models/")
+            candidates = [
+                *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-flash-latest",
+            ]
+            for g_idx, model in enumerate(dict.fromkeys(candidates)):
+                try:
+                    payload = self._call_gemini_native_json(
+                        model_name=model,
+                        dispute=dispute,
+                        mode=mode,
+                        recalled_memories=recalled_memories,
+                        mental_model_text=mental_model_text,
+                        directives=directives,
+                    )
+                    ehash = self._security.compute_evidence_hash(
+                        dispute.dispute_id,
+                        payload.executive_summary,
+                        payload.cited_clues,
+                        payload.evidence_sections,
+                    )
+                    return EvidenceDossier(
+                        mode="stateless" if mode == "stateless" else "hindsight_memory",
+                        executive_summary=payload.executive_summary,
+                        evidence_sections=payload.evidence_sections,
+                        cited_clues=payload.cited_clues,
+                        applied_directives=directives if mode != "stateless" else [],
+                        confidence_score=max(10, min(99, payload.confidence_score)),
+                        llm_provider_used=f"gemini:{model}",
+                        evidence_hash=ehash,
+                        fallback_triggered=fallback_triggered or g_idx > 0,
+                    )
+                except Exception as exc:
+                    fallback_triggered = True
+                    self.last_error = f"gemini:{model}: {exc}"
+                    logger.warning("Gemini model %s failed (%s); trying next.", model, exc)
+
         compat = self._active_openai_compat_target()
-        if compat is not None:
+        if compat is not None and compat[0] != "gemini":
             provider, url, api_key, model_name = compat
             try:
                 payload = self._call_openai_compat_json(
@@ -280,6 +422,37 @@ class GroqReasoningService:
         )
         raw_content: Any = response.choices[0].message.content or "{}"
         return _GroqDossierPayload.model_validate(json.loads(raw_content))
+
+    def _call_gemini_native_json(
+        self,
+        model_name: str,
+        dispute: DisputeCase,
+        mode: str,
+        recalled_memories: list[RecalledMemoryItem],
+        mental_model_text: str,
+        directives: list[str],
+    ) -> _GroqDossierPayload:
+        system_prompt, user_prompt = self._build_prompts(dispute, mode, recalled_memories, mental_model_text, directives)
+        resp = httpx.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+            headers={"x-goog-api-key": settings.gemini_api_key},
+            json={
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.1,
+                    "responseMimeType": "application/json",
+                },
+            },
+            timeout=25.0,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        raw_content = data["candidates"][0]["content"]["parts"][0]["text"]
+        cleaned = raw_content.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.strip("`").removeprefix("json").strip()
+        return _GroqDossierPayload.model_validate(json.loads(cleaned))
 
     def _call_openai_compat_json(
         self,

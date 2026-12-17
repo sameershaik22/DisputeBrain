@@ -334,7 +334,14 @@ async function request<T>(
 }
 
 export const api = {
-  health: () => request<{ status: string; memory_backend_mode: string; is_simulated_memory: boolean; groq_live: boolean }>("/health"),
+  health: () =>
+    request<{
+      status: string;
+      memory_backend_mode: string;
+      is_simulated_memory: boolean;
+      groq_live: boolean;
+      llm_provider?: string;
+    }>("/health"),
   integrationsHealth: (probeLive = false) =>
     request<IntegrationsHealth>(`/api/integrations/health?probe_live=${probeLive}`),
   listDisputes: () => request<DisputeCase[]>("/api/disputes"),

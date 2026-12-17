@@ -52,13 +52,73 @@ class IndependentCriticAgent:
             except Exception as exc:
                 logger.warning("Groq Critic fallback to deterministic verification: %s", exc)
 
-        if settings.gemini_api_key or settings.cerebras_api_key or settings.openrouter_api_key or (settings.llm_base_url and settings.llm_model):
+        if settings.gemini_api_key:
+            try:
+                return self._call_gemini_native_critic(dispute, dossier, recalled, forensics)
+            except Exception as exc:
+                logger.warning("Gemini Critic fallback to deterministic verification: %s", exc)
+
+        if settings.cerebras_api_key or settings.openrouter_api_key or (settings.llm_base_url and settings.llm_model):
             try:
                 return self._call_compat_critic(dispute, dossier, recalled, forensics)
             except Exception as exc:
                 logger.warning("Compat LLM Critic fallback to deterministic verification: %s", exc)
 
         return self._deterministic_review(dispute, dossier, recalled, forensics)
+
+    def _call_gemini_native_critic(
+        self,
+        dispute: DisputeCase,
+        dossier: EvidenceDossier,
+        recalled: list[RecalledMemoryItem],
+        forensics: ForensicInvestigation,
+    ) -> CriticAssessment:
+        configured_model = settings.gemini_model.removeprefix("models/")
+        candidates = [
+            *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-flash-latest",
+        ]
+        facts_text = "\n".join(f"- [{m.id}] {m.text}" for m in recalled) or "- None"
+        prompt = (
+            f"Dispute {dispute.dispute_id} (${dispute.amount_usd:.2f}, {dispute.issuer_bank.upper()} {dispute.reason_code}).\n"
+            f"Draft Executive Summary:\n{dossier.executive_summary}\n\n"
+            f"Grounded Hindsight Facts:\n{facts_text}\n\n"
+            f"Missing Evidence: {forensics.missing_evidence}\n"
+            "Challenge any unsupported claim, check whether shared IP/device is over-claimed as sole fraud proof, "
+            "and list alternative benign explanations. Return JSON with keys: verdict (APPROVED|REVISE_REQUIRED|ESCALATE_HUMAN), "
+            "unsupported_claims (list[str]), overclaimed_identity_links (list[str]), alternative_explanations (list[str]), critic_summary (str)."
+        )
+        last_exc: Exception | None = None
+        for model in dict.fromkeys(candidates):
+            try:
+                r = httpx.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": settings.gemini_api_key},
+                    json={
+                        "systemInstruction": {"parts": [{"text": "You are an independent forensic Critic Agent. Be skeptical and strictly evidence-based."}]},
+                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
+                    },
+                    timeout=25.0,
+                )
+                r.raise_for_status()
+                raw = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if raw.startswith("```"):
+                    raw = raw.strip("`").removeprefix("json").strip()
+                parsed = _CriticLLMResponse.model_validate(json.loads(raw))
+                return CriticAssessment(
+                    verdict=parsed.verdict,
+                    unsupported_claims=parsed.unsupported_claims,
+                    overclaimed_identity_links=parsed.overclaimed_identity_links,
+                    alternative_explanations=parsed.alternative_explanations,
+                    critic_summary=parsed.critic_summary,
+                    execution_mode=f"gemini:{model}",
+                )
+            except Exception as exc:
+                last_exc = exc
+        raise RuntimeError(str(last_exc))
 
     def _call_compat_critic(
         self,

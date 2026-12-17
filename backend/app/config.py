@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # Fast alternative LLM providers (no Groq login needed)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     cerebras_api_key: str = ""
     cerebras_model: str = "llama-3.3-70b"
     openrouter_api_key: str = ""
