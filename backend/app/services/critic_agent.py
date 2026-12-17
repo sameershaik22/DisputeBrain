@@ -153,7 +153,7 @@ class IndependentCriticAgent:
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": "You are an independent forensic Critic Agent."},
-                    {"role": "content", "content": prompt},
+                    {"role": "user", "content": prompt},
                 ],
             },
             timeout=15.0,
@@ -191,24 +191,30 @@ class IndependentCriticAgent:
             "and list alternative benign explanations. Return JSON with keys: verdict (APPROVED|REVISE_REQUIRED|ESCALATE_HUMAN), "
             "unsupported_claims (list[str]), overclaimed_identity_links (list[str]), alternative_explanations (list[str]), critic_summary (str)."
         )
-        resp = self._client.chat.completions.create(
-            model=settings.groq_fast_model,
-            temperature=0.0,
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": "You are an independent forensic Critic Agent. Be skeptical and strictly evidence-based."},
-                {"role": "content", "content": prompt},
-            ],
-        )
-        parsed = _CriticLLMResponse.model_validate(json.loads(resp.choices[0].message.content or "{}"))
-        return CriticAssessment(
-            verdict=parsed.verdict,
-            unsupported_claims=parsed.unsupported_claims,
-            overclaimed_identity_links=parsed.overclaimed_identity_links,
-            alternative_explanations=parsed.alternative_explanations,
-            critic_summary=parsed.critic_summary,
-            execution_mode=f"groq:{settings.groq_fast_model}",
-        )
+        last_exc: Exception | None = None
+        for model_name in dict.fromkeys([settings.groq_fast_model, "openai/gpt-oss-20b", settings.groq_reasoning_model]):
+            try:
+                resp = self._client.chat.completions.create(
+                    model=model_name,
+                    temperature=0.0,
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {"role": "system", "content": "You are an independent forensic Critic Agent. Be skeptical and strictly evidence-based."},
+                        {"role": "user", "content": prompt},
+                    ],
+                )
+                parsed = _CriticLLMResponse.model_validate(json.loads(resp.choices[0].message.content or "{}"))
+                return CriticAssessment(
+                    verdict=parsed.verdict,
+                    unsupported_claims=parsed.unsupported_claims,
+                    overclaimed_identity_links=parsed.overclaimed_identity_links,
+                    alternative_explanations=parsed.alternative_explanations,
+                    critic_summary=parsed.critic_summary,
+                    execution_mode=f"groq:{model_name}",
+                )
+            except Exception as exc:
+                last_exc = exc
+        raise RuntimeError(str(last_exc))
 
     def _deterministic_review(
         self,

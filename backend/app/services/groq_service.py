@@ -166,7 +166,7 @@ class GroqReasoningService:
         fallback_triggered = False
 
         if self._client is not None:
-            models_to_try = [settings.groq_reasoning_model, settings.groq_fast_model]
+            models_to_try = list(dict.fromkeys([settings.groq_reasoning_model, settings.groq_fast_model, "openai/gpt-oss-20b"]))
             for idx, model_name in enumerate(models_to_try):
                 try:
                     payload = self._call_groq_json(
@@ -356,7 +356,7 @@ class GroqReasoningService:
             response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "content", "content": user_prompt},
+                {"role": "user", "content": user_prompt},
             ],
         )
         raw_content: Any = response.choices[0].message.content or "{}"
