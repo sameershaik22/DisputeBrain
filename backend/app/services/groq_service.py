@@ -105,7 +105,6 @@ class GroqReasoningService:
             candidates = [
                 *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
                 "gemini-3.5-flash-lite",
-                "gemini-3.5-flash",
                 "gemini-flash-latest",
             ]
             for model in dict.fromkeys(candidates):
@@ -114,7 +113,7 @@ class GroqReasoningService:
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                         headers={"x-goog-api-key": settings.gemini_api_key},
                         json={"contents": [{"parts": [{"text": "Reply with OK"}]}]},
-                        timeout=20.0,
+                        timeout=8.0,
                     )
                     r.raise_for_status()
                     return {"configured": True, "live_verified": True, "provider": "gemini", "model": model}
@@ -194,7 +193,6 @@ class GroqReasoningService:
             candidates = [
                 *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
                 "gemini-3.5-flash-lite",
-                "gemini-3.5-flash",
                 "gemini-flash-latest",
             ]
             for g_idx, model in enumerate(dict.fromkeys(candidates)):
@@ -369,7 +367,7 @@ class GroqReasoningService:
                     "responseMimeType": "application/json",
                 },
             },
-            timeout=25.0,
+            timeout=8.0,
         )
         resp.raise_for_status()
         data = resp.json()

@@ -77,7 +77,6 @@ class IndependentCriticAgent:
         candidates = [
             *([] if configured_model in ("gemini-2.5-flash", "gemini-2.5-flash-lite") else [configured_model]),
             "gemini-3.5-flash-lite",
-            "gemini-3.5-flash",
             "gemini-flash-latest",
         ]
         facts_text = "\n".join(f"- [{m.id}] {m.text}" for m in recalled) or "- None"
@@ -101,7 +100,7 @@ class IndependentCriticAgent:
                         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                         "generationConfig": {"temperature": 0.0, "responseMimeType": "application/json"},
                     },
-                    timeout=25.0,
+                    timeout=8.0,
                 )
                 r.raise_for_status()
                 raw = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
