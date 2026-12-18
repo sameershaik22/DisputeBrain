@@ -116,7 +116,6 @@ def test_shared_ip_alone_is_not_treated_as_proof_of_fraud() -> None:
 
 def test_band_mcp_server_subprocess_stdio_from_repo_root() -> None:
     repo_root = Path(__file__).resolve().parents[2]
-    py_exe = repo_root / "backend" / ".venv" / "Scripts" / "python.exe"
     mcp_script = repo_root / "backend" / "band_mcp_server.py"
 
     rpc_input = "\n".join(
@@ -136,7 +135,7 @@ def test_band_mcp_server_subprocess_stdio_from_repo_root() -> None:
 
     offline_env = {**os.environ, "HINDSIGHT_API_KEY": "", "GROQ_API_KEY": ""}
     proc = subprocess.run(
-        [str(py_exe), str(mcp_script)],
+        [sys.executable, str(mcp_script)],
         input=rpc_input,
         text=True,
         capture_output=True,
