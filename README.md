@@ -1,5 +1,7 @@
 # DisputeBrain — Closed-Loop Chargeback & Risk Intelligence Platform
 
+[![CI](https://github.com/sameershaik22/DisputeBrain/actions/workflows/ci.yml/badge.svg)](https://github.com/sameershaik22/DisputeBrain/actions/workflows/ci.yml)
+
 **DisputeBrain** is an enterprise chargeback investigation and friendly-fraud defense platform powered by **[Vectorize Hindsight](https://hindsight.vectorize.io/)** persistent agent memory, **[Groq](https://groq.com/)** high-speed LLM inference, and **[Band AI Desktop](https://www.band.ai/)** human-in-the-loop governance.
 
 Instead of treating each chargeback in isolation, DisputeBrain retains multi-channel merchant telemetry across time, discovers 2-hop cross-account links via entity-graph recall, updates per-issuer **Mental Models** and **Directives** after every outcome, verifies claims through a skeptical **Independent Critic** agent, and locks high-value responses behind a SHA-256 **Human Approval Gate**.
