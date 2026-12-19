@@ -90,7 +90,14 @@ flowchart TB
 ├── band.config.json                        # Band AI Desktop stdio MCP server configuration
 ├── docker-compose.yml                      # Container orchestration definition
 ├── .env.example                            # Environment variable template (Hindsight, Groq, Gemini, OpenAI-compat)
+├── .gitignore                              # Git ignore rules (secrets, caches, build outputs, local media)
+├── LICENSE                                 # MIT License
 ├── README.md                               # Project architecture and setup documentation
+├── docs/
+│   ├── architecture.md                     # Deep-dive system architecture notes
+│   ├── band_workflow.md                    # Band AI Desktop multi-agent room workflow
+│   ├── content_deliverables.md             # Submission summary & demo assets guide
+│   └── demo_script.md                      # Walkthrough talking points & verification script
 ├── backend/
 │   ├── pyproject.toml                      # Python dependencies & pytest config
 │   ├── band_mcp_server.py                  # Stdio JSON-RPC MCP server for Band AI Desktop (5 tools)
@@ -219,9 +226,9 @@ cd frontend
 npm install
 npx tsc --noEmit
 npm run build
-npm run start -- -p 3000 -H 127.0.0.1
+npx next start -p 3000 -H 127.0.0.1
 ```
 Open **`http://localhost:3000`**.
 
 ### 4. Connect Band AI Desktop
-Point **[Band AI Desktop](https://www.band.ai/)** to [`band.config.json`](band.config.json) (launching `backend/.venv/Scripts/python.exe backend/band_mcp_server.py` over stdio JSON-RPC).
+Point **[Band AI Desktop](https://www.band.ai/)** to [`band.config.json`](band.config.json) (uses `backend/.venv/Scripts/python.exe` on Windows; replace with `backend/.venv/bin/python` on macOS/Linux) to launch `backend/band_mcp_server.py` over stdio JSON-RPC.

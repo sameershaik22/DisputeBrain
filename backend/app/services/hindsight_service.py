@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import atexit
 import logging
 import re
 import threading
@@ -253,10 +254,27 @@ class HindsightMemoryService:
                 self._cloud_loop = loop
                 self._cloud_thread = thread
                 self._client = asyncio.run_coroutine_threadsafe(_init_client(), loop).result(timeout=5.0)
+                atexit.register(self.close)
             except Exception as exc:
                 self.last_cloud_error = str(exc)
                 logger.warning("Failed to initialize live Hindsight client (%s); using local mirror simulation.", exc)
                 self._client = None
+
+    def close(self) -> None:
+        client = self._client
+        loop = self._cloud_loop
+        if client is None or loop is None or loop.is_closed():
+            return
+        try:
+            if hasattr(client, "aclose"):
+                asyncio.run_coroutine_threadsafe(client.aclose(), loop).result(timeout=3.0)
+        except Exception:
+            pass
+        try:
+            loop.call_soon_threadsafe(loop.stop)
+        except Exception:
+            pass
+        self._client = None
 
     def _run_cloud(self, fn: Callable[[Hindsight], Coroutine[Any, Any, Any]], timeout: float = 15.0) -> Any:
         if self._client is None or self._cloud_loop is None:

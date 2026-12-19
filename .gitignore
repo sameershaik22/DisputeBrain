@@ -12,3 +12,10 @@ __pycache__/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+*.tsbuildinfo
+
+# Local media / submission deliverables (kept locally outside git)
+submissions/
+*.mp4
+*.srt
+watermark-removed-*

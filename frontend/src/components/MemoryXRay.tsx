@@ -323,9 +323,8 @@ export function MemoryXRay({ data, userRole }: Props) {
                     key={item.id}
                     type="button"
                     onClick={() => setEdgeFilter(item.id)}
-                    className={`rounded px-2 py-0.5 font-medium transition cursor-pointer ${
-                      edgeFilter === item.id ? "bg-[#0A2540] text-white" : "text-[#475569] hover:text-[#0A2540]"
-                    }`}
+                    className={`rounded px-2 py-0.5 font-medium transition cursor-pointer ${edgeFilter === item.id ? "bg-[#0A2540] text-white" : "text-[#475569] hover:text-[#0A2540]"
+                      }`}
                   >
                     {item.label}
                   </button>
@@ -336,18 +335,16 @@ export function MemoryXRay({ data, userRole }: Props) {
                 <button
                   type="button"
                   onClick={() => setLayoutMode("radial")}
-                  className={`rounded px-2 py-0.5 font-medium cursor-pointer ${
-                    layoutMode === "radial" ? "bg-[#2563EB] text-white" : "text-[#475569]"
-                  }`}
+                  className={`rounded px-2 py-0.5 font-medium cursor-pointer ${layoutMode === "radial" ? "bg-[#2563EB] text-white" : "text-[#475569]"
+                    }`}
                 >
                   Radial Cluster
                 </button>
                 <button
                   type="button"
                   onClick={() => setLayoutMode("flow")}
-                  className={`rounded px-2 py-0.5 font-medium cursor-pointer ${
-                    layoutMode === "flow" ? "bg-[#2563EB] text-white" : "text-[#475569]"
-                  }`}
+                  className={`rounded px-2 py-0.5 font-medium cursor-pointer ${layoutMode === "flow" ? "bg-[#2563EB] text-white" : "text-[#475569]"
+                    }`}
                 >
                   Evidence Flow
                 </button>
@@ -647,8 +644,8 @@ export function MemoryXRay({ data, userRole }: Props) {
                         {activeNode.isFocal
                           ? "Focal Subject"
                           : activeNode.kind === "alt_account" || activeNode.kind === "ticket"
-                          ? "2-Hop Linked"
-                          : "1-Hop Binding"}
+                            ? "2-Hop Linked"
+                            : "1-Hop Binding"}
                       </span>
                     </div>
 
@@ -711,241 +708,241 @@ export function MemoryXRay({ data, userRole }: Props) {
         </div>
       )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Column 1: Chronological Recall Timeline with Provenance */}
-              <div className="lg:col-span-7 rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111827] border border-[#E5E7EB]">
-                      <GitBranch className="h-4.5 w-4.5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#111827]">
-                        Hindsight <code className="text-[#1D4ED8]">recall()</code> — Memory Provenance Trail
-                      </h3>
-                      <p className="text-xs text-[#6B7280]">
-                        Mode: <code>{data.memory_backend_mode}</code> · Query scoped to {dispute.order_id}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-md bg-[#F3F4F6] px-2.5 py-1 text-xs font-semibold text-[#111827] border border-[#E5E7EB] tabular-nums">
-                    {recalled_memories.length} Clues
-                  </span>
-                </div>
-
-                <div className="relative space-y-3 pl-4 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-[#E5E7EB]">
-                  {recalled_memories.map((mem) => {
-                    const badgeClass =
-                      CHANNEL_STYLE[mem.source_channel] || "bg-[#F3F4F6] text-[#374151] border-[#E5E7EB]";
-                    const isHighlighted =
-                      highlightToken !== null &&
-                      mem.text.toLowerCase().includes(highlightToken.toLowerCase().split(" ")[0]);
-                    return (
-                      <div
-                        key={mem.id}
-                        className={`relative rounded-lg border p-3.5 transition ${isHighlighted
-                          ? "border-[#111827] bg-[#F9FAFB] shadow-xs"
-                          : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
-                          }`}
-                      >
-                        <span className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full bg-[#111827] ring-4 ring-white" />
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${badgeClass}`}>
-                              {mem.source_channel}
-                            </span>
-                            <span className="text-[11px] text-[#374151] font-mono">{mem.id}</span>
-                            <span className="rounded bg-[#F9FAFB] px-1.5 py-0.5 text-[10px] font-mono text-[#6B7280] border border-[#E5E7EB]">
-                              {mem.bank_id} · {mem.retrieved_via}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-[#6B7280] font-mono tabular-nums">
-                            <Clock className="h-3 w-3" />
-                            <span>{mem.timestamp || "timestamped"}</span>
-                            <span className="text-[#111827] font-semibold">score {mem.relevance_score}</span>
-                          </div>
-                        </div>
-                        <p className="text-xs leading-relaxed text-[#374151]">{mem.text}</p>
-                      </div>
-                    );
-                  })}
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Column 1: Chronological Recall Timeline with Provenance */}
+        <div className="lg:col-span-7 rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111827] border border-[#E5E7EB]">
+                <GitBranch className="h-4.5 w-4.5" />
               </div>
+              <div>
+                <h3 className="text-sm font-semibold text-[#111827]">
+                  Hindsight <code className="text-[#1D4ED8]">recall()</code> — Memory Provenance Trail
+                </h3>
+                <p className="text-xs text-[#6B7280]">
+                  Mode: <code>{data.memory_backend_mode}</code> · Query scoped to {dispute.order_id}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-md bg-[#F3F4F6] px-2.5 py-1 text-xs font-semibold text-[#111827] border border-[#E5E7EB] tabular-nums">
+              {recalled_memories.length} Clues
+            </span>
+          </div>
 
-              {/* Column 2: Mental Model Evolution + History + Validated Directives */}
-              <div className="lg:col-span-5 space-y-6">
-                <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
-                      <BrainCircuit className="h-4.5 w-4.5" />
+          <div className="relative space-y-3 pl-4 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-[#E5E7EB]">
+            {recalled_memories.map((mem) => {
+              const badgeClass =
+                CHANNEL_STYLE[mem.source_channel] || "bg-[#F3F4F6] text-[#374151] border-[#E5E7EB]";
+              const isHighlighted =
+                highlightToken !== null &&
+                mem.text.toLowerCase().includes(highlightToken.toLowerCase().split(" ")[0]);
+              return (
+                <div
+                  key={mem.id}
+                  className={`relative rounded-lg border p-3.5 transition ${isHighlighted
+                    ? "border-[#111827] bg-[#F9FAFB] shadow-xs"
+                    : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
+                    }`}
+                >
+                  <span className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full bg-[#111827] ring-4 ring-white" />
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${badgeClass}`}>
+                        {mem.source_channel}
+                      </span>
+                      <span className="text-[11px] text-[#374151] font-mono">{mem.id}</span>
+                      <span className="rounded bg-[#F9FAFB] px-1.5 py-0.5 text-[10px] font-mono text-[#6B7280] border border-[#E5E7EB]">
+                        {mem.bank_id} · {mem.retrieved_via}
+                      </span>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#111827]">
-                        Mental Model &amp; History (<code className="text-[#4338CA]">{mental_model_after.bank_id}</code>)
-                      </h3>
-                      <p className="text-xs text-[#6B7280]">
-                        Pre-computed issuer belief state injected into <code>reflect()</code>
-                      </p>
+                    <div className="flex items-center gap-2 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                      <Clock className="h-3 w-3" />
+                      <span>{mem.timestamp || "timestamped"}</span>
+                      <span className="text-[#111827] font-semibold">score {mem.relevance_score}</span>
                     </div>
                   </div>
-
-                  <div className="space-y-3">
-                    <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-                      <div className="flex items-center justify-between text-[11px] text-[#6B7280] mb-1">
-                        <span className="font-semibold uppercase">Before Case ({mental_model_before.name})</span>
-                        <span className="rounded bg-white border border-[#E5E7EB] px-1.5 py-0.5 font-mono text-[#111827]">
-                          v{mental_model_before.version}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#4B5563] leading-relaxed">{mental_model_before.content}</p>
-                    </div>
-
-                    <div className="flex justify-center">
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3730A3] border border-[#C7D2FE]">
-                        <Sparkles className="h-3 w-3" /> Post-Mortem Consolidation <ArrowRight className="h-3 w-3" /> v
-                        {mental_model_after.version}
-                      </div>
-                    </div>
-
-                    <div className="rounded-lg border border-[#C7D2FE] bg-[#EEF2FF]/60 p-3.5">
-                      <div className="flex items-center justify-between text-[11px] text-[#3730A3] mb-1">
-                        <span className="font-semibold uppercase">After Case (Updated Playbook)</span>
-                        <span className="rounded bg-white border border-[#C7D2FE] px-1.5 py-0.5 font-mono">
-                          v{mental_model_after.version}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#1E1B4B] leading-relaxed">{mental_model_after.content}</p>
-                    </div>
-                  </div>
-
-                  {mental_model_after.history && mental_model_after.history.length > 0 && (
-                    <div className="pt-2 border-t border-[#F3F4F6] space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6B7280] uppercase">
-                        <History className="h-3 w-3" /> Recent Mental Model Revisions
-                      </div>
-                      <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
-                        {[...mental_model_after.history].reverse().slice(0, 5).map((h) => (
-                          <div key={h.version} className="text-[11px] text-[#374151] flex items-start justify-between gap-2 bg-[#F9FAFB] border border-[#E5E7EB] px-2.5 py-1.5 rounded-md">
-                            <span>
-                              <strong className="font-mono text-[#4338CA]">v{h.version}</strong> · {h.delta_summary}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#6B7280] shrink-0">{h.trigger_dispute_id}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-xs leading-relaxed text-[#374151]">{mem.text}</p>
                 </div>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Shield className="h-4 w-4 text-[#047857]" />
-                      <h3 className="text-sm font-semibold text-[#111827]">
-                        Validated Directives ({active_directives.length})
-                      </h3>
-                    </div>
-                    <span className="text-[11px] text-[#6B7280]">Enforced on reflect()</span>
-                  </div>
-
-                  {active_directives.length === 0 ? (
-                    <p className="text-xs text-[#6B7280]">
-                      No directives promoted yet for {dispute.issuer_bank.toUpperCase()}. Run the 30-day learning benchmark to
-                      watch early losses promote validated bank directives.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {active_directives.map((d) => (
-                        <li
-                          key={d.id}
-                          className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#047857] mb-1">
-                            <span className="font-mono font-semibold">{d.id}</span>
-                            <span>
-                              From {d.learned_from} · Applied {d.times_applied}x · {d.validated ? "Validated" : "Unvalidated"}
-                            </span>
-                          </div>
-                          <p className="leading-relaxed">{d.rule}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+        {/* Column 2: Mental Model Evolution + History + Validated Directives */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
+                <BrainCircuit className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-[#111827]">
+                  Mental Model &amp; History (<code className="text-[#4338CA]">{mental_model_after.bank_id}</code>)
+                </h3>
+                <p className="text-xs text-[#6B7280]">
+                  Pre-computed issuer belief state injected into <code>reflect()</code>
+                </p>
               </div>
             </div>
 
-            {/* Live Isolated Bank Explorer */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Database className="h-4 w-4 text-[#374151]" />
-                  <h3 className="text-sm font-semibold text-[#111827]">
-                    Live Isolated <code className="text-[#1D4ED8]">bank_id</code> Explorer
-                  </h3>
+            <div className="space-y-3">
+              <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+                <div className="flex items-center justify-between text-[11px] text-[#6B7280] mb-1">
+                  <span className="font-semibold uppercase">Before Case ({mental_model_before.name})</span>
+                  <span className="rounded bg-white border border-[#E5E7EB] px-1.5 py-0.5 font-mono text-[#111827]">
+                    v{mental_model_before.version}
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {BANKS.map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      onClick={() => void inspectBank(b)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-mono transition cursor-pointer ${selectedBank === b
-                        ? "border-[#111827] bg-[#111827] text-white"
-                        : "border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]"
-                        }`}
-                    >
-                      {b}
-                    </button>
+                <p className="text-xs text-[#4B5563] leading-relaxed">{mental_model_before.content}</p>
+              </div>
+
+              <div className="flex justify-center">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3730A3] border border-[#C7D2FE]">
+                  <Sparkles className="h-3 w-3" /> Post-Mortem Consolidation <ArrowRight className="h-3 w-3" /> v
+                  {mental_model_after.version}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-[#C7D2FE] bg-[#EEF2FF]/60 p-3.5">
+                <div className="flex items-center justify-between text-[11px] text-[#3730A3] mb-1">
+                  <span className="font-semibold uppercase">After Case (Updated Playbook)</span>
+                  <span className="rounded bg-white border border-[#C7D2FE] px-1.5 py-0.5 font-mono">
+                    v{mental_model_after.version}
+                  </span>
+                </div>
+                <p className="text-xs text-[#1E1B4B] leading-relaxed">{mental_model_after.content}</p>
+              </div>
+            </div>
+
+            {mental_model_after.history && mental_model_after.history.length > 0 && (
+              <div className="pt-2 border-t border-[#F3F4F6] space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6B7280] uppercase">
+                  <History className="h-3 w-3" /> Recent Mental Model Revisions
+                </div>
+                <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
+                  {[...mental_model_after.history].reverse().slice(0, 5).map((h) => (
+                    <div key={h.version} className="text-[11px] text-[#374151] flex items-start justify-between gap-2 bg-[#F9FAFB] border border-[#E5E7EB] px-2.5 py-1.5 rounded-md">
+                      <span>
+                        <strong className="font-mono text-[#4338CA]">v{h.version}</strong> · {h.delta_summary}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#6B7280] shrink-0">{h.trigger_dispute_id}</span>
+                    </div>
                   ))}
                 </div>
               </div>
+            )}
+          </div>
 
-              {loadingBank && (
-                <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111827]" /> Querying Hindsight bank...
-                </div>
-              )}
+          <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-3 shadow-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4 text-[#047857]" />
+                <h3 className="text-sm font-semibold text-[#111827]">
+                  Validated Directives ({active_directives.length})
+                </h3>
+              </div>
+              <span className="text-[11px] text-[#6B7280]">Enforced on reflect()</span>
+            </div>
 
-              {bankXRay && !loadingBank && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#F3F4F6] text-xs">
-                  <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
-                    <div className="text-[#6B7280] mb-1.5">
-                      Stored Memories ({bankXRay.stored_memories_count}) ·{" "}
-                      <span className="text-[#111827] font-mono font-medium">{bankXRay.memory_backend_mode}</span>
+            {active_directives.length === 0 ? (
+              <p className="text-xs text-[#6B7280]">
+                No directives promoted yet for {dispute.issuer_bank.toUpperCase()}. Run the 30-day learning benchmark to
+                watch early losses promote validated bank directives.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {active_directives.map((d) => (
+                  <li
+                    key={d.id}
+                    className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#047857] mb-1">
+                      <span className="font-mono font-semibold">{d.id}</span>
+                      <span>
+                        From {d.learned_from} · Applied {d.times_applied}x · {d.validated ? "Validated" : "Unvalidated"}
+                      </span>
                     </div>
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                      {bankXRay.recent_memories.slice(0, 4).map((m) => (
-                        <div key={m.id} className="text-[#374151] border-b border-[#E5E7EB] pb-1">
-                          <span className="font-mono text-[10px] text-[#1D4ED8]">{m.id}: </span>
-                          {m.text}
-                        </div>
-                      ))}
-                    </div>
+                    <p className="leading-relaxed">{d.rule}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Live Isolated Bank Explorer */}
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 space-y-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Database className="h-4 w-4 text-[#374151]" />
+            <h3 className="text-sm font-semibold text-[#111827]">
+              Live Isolated <code className="text-[#1D4ED8]">bank_id</code> Explorer
+            </h3>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {BANKS.map((b) => (
+              <button
+                key={b}
+                type="button"
+                onClick={() => void inspectBank(b)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-mono transition cursor-pointer ${selectedBank === b
+                  ? "border-[#111827] bg-[#111827] text-white"
+                  : "border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:bg-[#F3F4F6]"
+                  }`}
+              >
+                {b}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loadingBank && (
+          <div className="flex items-center gap-2 text-xs text-[#6B7280]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111827]" /> Querying Hindsight bank...
+          </div>
+        )}
+
+        {bankXRay && !loadingBank && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#F3F4F6] text-xs">
+            <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+              <div className="text-[#6B7280] mb-1.5">
+                Stored Memories ({bankXRay.stored_memories_count}) ·{" "}
+                <span className="text-[#111827] font-mono font-medium">{bankXRay.memory_backend_mode}</span>
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                {bankXRay.recent_memories.slice(0, 4).map((m) => (
+                  <div key={m.id} className="text-[#374151] border-b border-[#E5E7EB] pb-1">
+                    <span className="font-mono text-[10px] text-[#1D4ED8]">{m.id}: </span>
+                    {m.text}
                   </div>
-                  <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
-                    <div className="text-[#6B7280] mb-1.5">Mental Models ({bankXRay.mental_models.length})</div>
-                    {bankXRay.mental_models.map((mm, i) => (
-                      <p key={i} className="text-[#374151] leading-relaxed">
-                        <strong className="text-[#111827]">{mm.name} (v{mm.version}):</strong> {mm.content}
-                      </p>
-                    ))}
-                  </div>
-                  <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
-                    <div className="text-[#6B7280] mb-1.5">Directives ({bankXRay.directives.length})</div>
-                    {bankXRay.directives.length === 0 ? (
-                      <p className="text-[#9CA3AF]">No directives stored in this bank.</p>
-                    ) : (
-                      bankXRay.directives.map((d) => (
-                        <p key={d.id} className="text-[#065F46] mb-1.5">
-                          • {d.rule}
-                        </p>
-                      ))
-                    )}
-                  </div>
-                </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+              <div className="text-[#6B7280] mb-1.5">Mental Models ({bankXRay.mental_models.length})</div>
+              {bankXRay.mental_models.map((mm, i) => (
+                <p key={i} className="text-[#374151] leading-relaxed">
+                  <strong className="text-[#111827]">{mm.name} (v{mm.version}):</strong> {mm.content}
+                </p>
+              ))}
+            </div>
+            <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+              <div className="text-[#6B7280] mb-1.5">Directives ({bankXRay.directives.length})</div>
+              {bankXRay.directives.length === 0 ? (
+                <p className="text-[#9CA3AF]">No directives stored in this bank.</p>
+              ) : (
+                bankXRay.directives.map((d) => (
+                  <p key={d.id} className="text-[#065F46] mb-1.5">
+                    • {d.rule}
+                  </p>
+                ))
               )}
             </div>
           </div>
-        );
+        )}
+      </div>
+    </div>
+  );
 }
